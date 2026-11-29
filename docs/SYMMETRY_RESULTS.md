@@ -1,7 +1,8 @@
 # Symmetry results
 
 What each built-in symmetry buys, per model and dataset. Selected from `docs/RESULTS.md`, which stays the full
-record (last updated 2026-11-25: the 8 ViT runs with the schedule bug, rerun with the fix, sections 1, 2 and 7;
+record (last updated 2026-11-29: values as constants inside the facet model, with and without `plus`, sections 1, 3
+and 6, and the same on values 0–100 and 0–1000, section 5; 2026-11-25: the 8 ViT runs with the schedule bug, rerun with the fix, sections 1, 2 and 7;
 2026-11-24: the black-box reasoner with the recognizer's labels, section 7; 2026-11-23: the test pass of every checkpoint below, RESULTS §14; facet exact on I-RAVEN-X was
 rescored after a scorer fix on 2026-11-08, RESULTS notes on the main table).
 
@@ -27,6 +28,7 @@ answer stays right, but the generator may never produce the transformed puzzle (
 | components (left-right, up-down) | data | generator | facet, I-RAVEN L-R + U-D | less data | 100 puzzles: 88.0 ± 1.9 vs 73.8 ± 1.4 (3 seeds) |
 | attributes (size ↔ colour) | data | general | column roles, 3×10 | less data | 600 puzzles: 66.2 ± 2.7 vs 52.7 ± 0.7 (3 seeds) |
 | value shift | task; not for Arithmetic | general | value axis, 3×10 | less data, fewer weights, unseen values | 100 puzzles: 99.0 vs 38.3 |
+| value shift, in the main model (values as constants instead of thermometer codes) | task; not for Arithmetic | general | facet, column roles, 3×10 | accuracy on full data for the rules that have it; costs Arithmetic | 6000 puzzles, exact: Distribute 100 vs 22.9 ± 0.8, Arithmetic 10.3 ± 0.3 vs 39.6 ± 1.3 (3 seeds) |
 | operand order (middle columns) | task | generator | column roles, 3×10 | accuracy on full data, fewer weights | 94.9 (one run) vs 87.4 ± 1.8 (3 seeds) at equal size |
 | rows 1 ↔ 2 | data on I-RAVEN and 3×3, task on 3×10 | general | content gates, 3×10 | removes a shortcut | swapped rows: 94.9 vs ≈60.0 |
 | one step per column (row fold) | task; Progression only | mixed | row fold, 3×10 | fewer weights, Progression | 305k vs 1,411k; Progression 97.2 ± 1.7 vs 86.0 ± 7.5 (3 seeds) |
@@ -34,6 +36,7 @@ answer stays right, but the generator may never produce the transformed puzzle (
 | attributes | data | general | facet, attribute GNN B, I-RAVEN | an unseen rule on an attribute | size exact 87.7 and 84.1 vs 18–24 |
 | rows 1 ↔ 2 | data on I-RAVEN | general | ViT, I-RAVEN | less data | 3000 puzzles: 68.2 ± 5.7 vs 48.2 ± 5.2 (3 seeds) |
 | sum's moves, one operand with the answer (`plus` used by learned rules) | task | general on small numbers (here 0–50, past them) | value axis, rule twins, rows of 3 | less data | sum, 100 puzzles: 98.2 ± 0.8 vs 4.5 ± 2.3 exact (3 seeds) |
+| | | | facet with values as constants, 3×10 | Arithmetic on full data | 6000 puzzles: Arithmetic 100 vs 10.3 ± 0.3 exact (3 seeds) |
 | value scaling, v → kv + s (rows read in units of their first step, or of its power of two) | task | not classified | value axis, rule twins, rows of 3 | unseen first steps and less data, once the row descriptor reads the steps (§6) | midpoint, 100 puzzles, 3 seeds: scaled 100.0 at every seed and doubled 89.2 ± 2.7, vs 59.9 ± 4.5 with the shift alone; rows with a new first step: 101 of 101 (scaled), 64–69 of the 72 the count allows (doubled), vs 0–1 |
 
 *Prior* (added 2026-11-09; thesis outline, Ch 7): **general** is what a person brings to any such test (objects, comparing and sorting values, small-number addition, "the rule repeats"; Chollet 2019 §II.1.3 and §III.1.2 limit `plus` to numbers below about 10); **generator** is read from how RAVEN is built (its layouts, which columns are operands). Attributes count as general because any attribute may carry any rule; the fixed attribute list itself is a generator prior. Rows 1 ↔ 2 is general (the rule repeats), but that rules run along rows only is a generator prior, held by every model here. Its worth in data is not measured; its cost when the generator turns the matrix is: on transposed I-RAVEN puzzles the facet models fall from 95.8–97.4 to 45.0–45.1 matched, near RAVEN's rules applied along rows (47.7; RESULTS §3, 2026-11-22). Suggestive only: the general priors carry the largest gains, the generator priors smaller ones that mostly vanish at full data.
@@ -90,6 +93,8 @@ I-RAVEN-X 3×10, values 0–50, 6000 puzzles.
 | column roles | operand order | **94.2 ± 0.2** (27.6 ± 2.0) | Arithmetic **39.6 ± 1.3** | 288k |
 | column roles, wide (one run) | operand order | **94.9** (28.6) | Arithmetic 36.6 | 1,390k |
 | row fold | one step per column | 91.6 ± 0.6 (26.7 ± 1.1) | Progression **97.2 ± 1.7** | 305k |
+| column roles, values as constants | value shift, over column roles | 86.6 ± 0.8 (59.3 ± 0.2) | Distribute **100**, Arithmetic 10.3 ± 0.3 | 277k |
+| the same with `plus` used by learned rules | sum's moves, addition given | 100.0 (100.0) | Arithmetic 100 | 359k |
 
 Three seeds each, except the wide model (first runs: named 85.4 (15.0), Arithmetic 18.6, Progression 77.4; roles 94.1,
 Arithmetic 40.5; fold 92.2, Progression 99.2; RESULTS §7). The first named run was the weakest, so one run overstated both
@@ -97,6 +102,10 @@ gains: operand order is +6.8 ± 1.6 matched per seed (was +8.7) and doubles Arit
 Progression is +11.2 ± 9.2 over named columns (was +21.8), but +4.4 ± 0.9 over column roles at every seed.
 Operand order gives the largest gain on full data, and the equal-size row shows it comes from the symmetry and not from
 being smaller. Arithmetic's exact score stays low in every learned model.
+The value shift inside the facet model (2026-11-29, 3 seeds; RESULTS §15) trades one rule for another: every value-shift
+rule goes to 100 at every seed (Distribute from 22.9 ± 0.8), Arithmetic falls from 39.6 ± 1.3 to 10.3 ± 0.3, so matched
+falls by 7.6 points while whole-puzzle exact goes up. With `plus`, everything is 100, but addition is given, so that row
+compares only with the one above it.
 
 ## 4. Robustness: the same puzzle, transformed
 
@@ -125,6 +134,8 @@ generator produces. I-RAVEN-X 3×10, values 0–50, matched:
 |---|---|---|
 | unseen values, trained 0–50, scored 0–100 | value axis, 6000 / 100 puzzles | 100.0 (100.0) / 98.1 (96.8) |
 | | weights per value, thermometer-code models | cannot run |
+| | facet with values as constants, without / with `plus`, 6000 puzzles, 3 seeds | 83.5 ± 1.3 (60.3) / 100.0 (100.0) |
+| unseen values, trained 0–50, scored 0–1000 | facet with values as constants, without / with `plus`, 6000 puzzles, 3 seeds | 72.2 ± 1.0 (56.9) / 99.97 (100.0) |
 | rows of 5 / 20, trained on rows of 10 | value axis, 6000 puzzles | 89.8 (78.9) / 98.6 (63.7) |
 | | weights per value, 6000 puzzles | 55.7 (17.0) / 98.9 (98.2) |
 | | column roles | 65.6 (4.0) / 50.1 (4.6) |
@@ -138,6 +149,12 @@ generator produces. I-RAVEN-X 3×10, values 0–50, matched:
 | | attribute GNN A, same sharing with labels | 42.3 (85.9) |
 | | ViT 224 with rows / object GNN / MLP / ViT 224 | 23.6 / 20.6 / 19.7 / 18.5 (65.3 / 83.2 / 68.0 / 48.9) |
 
+The facet model with values as constants without `plus` keeps 100 on Constant, Progression and Distribute at 0–100
+and at 0–1000. On Arithmetic it gets 6.7 and 0.6 (10.3 at 0–50). With `plus` every rule stays at 100 at both ranges.
+The predictions were written first (`docs/ARITHMETIC.md`, "Larger values"). They held at every seed except one:
+Arithmetic without `plus` at 0–1000 came in below the predicted 1–5. For Constant and Distribute the transfer is
+guaranteed: without `plus` the model cannot tell apart gaps larger than 4, so every such attribute is a renaming of
+one on 0–50. Progression came out right even where that guarantee does not reach.
 Value shift gives real reach. So do components and attributes, at full data on I-RAVEN, where sections 2–3 show no gain left:
 every model without them stays under 24 on the layout it never saw and on the held-out pair.
 The labels in GNN A cost it 41.8 points there and nothing on the unseen layout. Row length does not follow from these
@@ -164,7 +181,9 @@ Constant, whether trained on one row length or on two (rows of 5 and 10).
   already read each position, so one shared step gains nothing.
 - **Arithmetic.** It is a relation, and it lacks the value shift built in here: one operand can move if the sum moves with
   it, but all panels cannot move alike. On 3×10 value shift carries the other rules at 100 exact without
-  `plus`, and Arithmetic falls to 11.1. On small ranges it holds 70.7 (3×3) and 65.7 (I-RAVEN), partly
+  `plus`, and Arithmetic falls to 11.1. Inside the facet model, with none of the value axis's rule features, it is
+  the same (2026-11-29, 3 seeds): 100 on the other three rules and 10.3 ± 0.3 on Arithmetic, where the same model with
+  thermometer codes gets 39.6 ± 1.3; with `plus` 100. On small ranges it holds 70.7 (3×3) and 65.7 (I-RAVEN), partly
   because few values leave few sums (`docs/ARITHMETIC.md`). Operand order is the only built-in symmetry that helps it.
   Rule twins test this directly, rows of 3, values 0–50: at 600 puzzles the shift-equivariant model gets 89.3 on midpoint,
   a rule of sum's size with the shift symmetry, and 6.9 on sum, while weights per value get 17.8 and 19.3. A table of 51
@@ -248,7 +267,7 @@ Constant, whether trained on one row length or on two (rows of 5 and 10).
   moves it.
 
 Limits of this evidence: nearly every row is one seed (the rule twins, the scaling kernel, the rule gate and the step-reading runs at 100 and 600 puzzles have three), and the value-axis rows have rules given, so they compare only
-with each other.
+with each other. The facet model with `plus` has addition given, so it compares only with the same model without it.
 
 ## 7. Extra: the baselines
 

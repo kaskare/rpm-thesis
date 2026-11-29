@@ -66,6 +66,8 @@ paths are unchanged. Scripts outside `core/` put the `core/` folder they need on
   ("The rule gate"; `analysis/twins_probe.py` reads a checkpoint's row descriptor) and `--steps` ("The row
   descriptor reads the steps"). Proofs for the twins in plain words: `docs/thesis/ch3_pricing_proofs.md`, checked by
   `analysis/pricing_checks.py`.
+- `core/pynl/facet_axis.py`: the facet model with the values as constants and `plus` (plan §4d, item 1), jobs
+  `jobs/pynl/submit_facet_axis.sh`.
 - `notebooks/facet_model.ipynb` and `notebooks/value_axis.ipynb` (they `chdir` to the repo root); executed
   copies `docs/facet_model.html`, `docs/value_axis.html`. `notebooks/symmetry_briefing.ipynb` goes with the
   supervisor briefing page (`docs/symmetry_briefing.html`).

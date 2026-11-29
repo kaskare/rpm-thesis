@@ -1,6 +1,7 @@
 # Results tables
 
-Every result that still holds, in one place (last updated 2026-11-25: the 8 torch runs with the schedule bug, rerun with the fix, §1, §3 and §7; 2026-11-24: the
+Every result that still holds, in one place (last updated 2026-11-29: the facet model with values as constants, with and
+without `plus`, also scored on values 0–100 and 0–1000, §1, §5, §9 and §15; 2026-11-25: the 8 torch runs with the schedule bug, rerun with the fix, §1, §3 and §7; 2026-11-24: the
 black-box reasoner on the recognizer's labels, §8; 2026-11-23: the test pass of
 Chapters 5–7, §14, and the end-to-end learning curve, §8). How each was obtained: the lab notes
 (`docs/PYNEURALOGIC_NOTES.md`, section numbers below); in what order: `docs/FINDINGS.md`.
@@ -18,7 +19,7 @@ Chapters 5–7, §14, and the end-to-end learning curve, §8). How each was obta
   - I-RAVEN: unseen validation puzzles 300–1299 per layout (7000), the epoch picked on val 0–299;
   - I-RAVEN test: marked *test*;
   - I-RAVEN-X: unseen puzzles 6300–7299, the epoch picked on 6000–6299;
-  - I-RAVEN-X test: puzzles 8000–9999, scored once per final checkpoint of Chapters 5–7 (§14).
+  - I-RAVEN-X test: puzzles 8000–9999, scored once per final checkpoint of Chapters 5–7 (§14) and of §15.
 - **Seeds:** one seed, unless "± sd (2 seeds)".
 - **Inputs:** ground-truth attributes; "end to end" means through the ResNet-18 frontend, except the
   black-box ViT rows, which read the eight context panels themselves (their target is still the facet code,
@@ -43,6 +44,8 @@ Chapters 5–7, §14, and the end-to-end learning curve, §8). How each was obta
 | column roles + content gates, widths 64/144/288 | 1,448k | – | – | 93.1 (30.0) | – | – |
 | row fold | 283k / 283k / 305k | 95.8 (63.0) | 99.6 (98.9) | 92.2 (28.0) | – | – |
 | row fold + content gates | 330k | – | – | 93.7 (35.0) | – | – |
+| column roles, values as constants (§15), 3 seeds | 277k | – | – | 86.6 ± 0.8 (59.3 ± 0.2) | 83.5 ± 1.3 (60.3 ± 0.3), trained on 0–50 | 72.2 ± 1.0 (56.9 ± 0.2), trained on 0–50 |
+| the same with `plus` used by learned rules (addition given; compare with the row above only), 3 seeds | 359k | – | – | **100.0** (**100.0**) at every seed; test 99.98 ± 0.03 (**100.0**) | **100.0** (**100.0**), trained on 0–50 | 99.97 ± 0.06 (**100.0**), trained on 0–50 |
 | **Value axis (PyNeuraLogic, §27): addition and rule features given** | | | | | | |
 | value axis, 6000 puzzles per layout, slots and count added (job 11932367, epoch 25) | 18.0k | **99.3** (**75.1**) | – | – | – | – |
 | value axis, 1000 puzzles per layout, slots and count added (job 11932368, epoch 55) | 18.0k | 99.2 (74.7) | – | – | – | – |
@@ -425,6 +428,8 @@ the same N puzzles (§8, 2026-11-23): 89.8 (53.1) / 93.9 (62.4) / 95.8 (65.7) / 
 | row fold | 99.9 | **99.2** | 15.1 | 36.2 |
 | row fold, 3 seeds (§7) | 99.8 ± 0.2 | **97.2 ± 1.7** | 15.6 ± 0.5 | 32.4 ± 4.6 |
 | row fold + content gates | 99.6 | 89.8 | 32.4 | 29.4 |
+| column roles, values as constants, 3 seeds (§15) | 100 | 100 | 100 | 10.3 ± 0.3 |
+| the same with `plus` used by learned rules, 3 seeds (§15) | 100 | 100 | 100 | 100 |
 | value axis, 6000 puzzles | 100 | 100 | 100 | 100 |
 | value axis, 600 puzzles | 100 | 100 | 100 | 99.8 |
 | value axis, 100 puzzles | 99.9 | 98.5 | 100 | 97.2 |
@@ -441,8 +446,8 @@ the same N puzzles (§8, 2026-11-23): 89.8 (53.1) / 93.9 (62.4) / 95.8 (65.7) / 
 | MLP, regularized (2 seeds) | 50.3 | 34.2 | 19.8 | 10.5 |
 
 Count of attribute values per rule (of 3000): Constant 837, Progression 792, Distribute 865, Arithmetic 506.
-The value-axis rows get their sums from the given `plus` relation: compare them with one another, not with the
-other rows, which have to learn the sum.
+The value-axis rows and the facet model with `plus` get their sums from the given `plus` relation: compare them with
+one another and with the same model without `plus`, not with the other rows, which have to learn the sum.
 
 ## 6. Torch baselines in detail (§23)
 
@@ -787,6 +792,7 @@ All 102 torch checkpoints agree with their `best.json`.
 | column roles + content gates, wide | – | – | 1,447,660 | – | – |
 | row fold | 282,912 | 282,912 | 304,712 | – | – |
 | row fold + content gates | – | – | 330,412 | – | – |
+| column roles, values as constants / with `plus` used by learned rules | – | – | 276,896 / 358,944 | – | – |
 | value axis (I-RAVEN adds the slot block and the count) | 18,018 | 10,817 | 10,817 | same checkpoint | – |
 | value axis, without plus | 17,826 | 10,689 | 10,689 | same checkpoint | – |
 | value axis, plus used by learned rules | – | 15,841 | 15,841 | same checkpoint | – |
@@ -818,6 +824,8 @@ GB.
 | row fold, 3×10, values 0–50 | 11914473 | 160 GB / 71 GB | 5.0 h |
 | value axis, `plus` used by learned rules, also along `next`, 3×10 | 11962270 | 180 GB / 161 GB | 6.8 h |
 | value axis, `plus` used by learned rules, 3×10 | 11962269 | 120 GB / 104 GB | 3.0 h |
+| column roles, values as constants, 3×10, 6000 puzzles, 60 epochs (3 seeds) | 12112964, -66, -68 | 240 GB / 225 GB (the JVM's 220 GB heap) | 17.3–17.7 h, grounding 1 h |
+| the same with `plus` | 12112963, -65, -67 | 240 GB / 225 GB (the same heap) | 25.6–30.4 h: grounding 2.2–3.9 h, 60 epochs 22.8–25.9 h |
 
 - Grounding alone took 30–45 minutes on the largest runs; `plus` derived from the zero and `next` (`--peano`) grounds
   22× slower on 3×10 than the table.
@@ -1208,3 +1216,56 @@ matched, while their cells were read from history at the epoch picked by exact. 
 saved checkpoint, and compares with that checkpoint's own unseen score: shared sum 7.5 → 8.4, shared midpoint 92.9 → 91.0,
 per value sum 53.5 → 51.6, per value midpoint 75.2 → 73.8 (thesis cells 7.1, 92.7, 69.8, 75.2). The shared sum at 8.4 is
 over the 7.9 ceiling by less than the ±0.85 that 1014 rows allow.
+
+## 15. Values as constants inside the facet model (plan §4d, item 1; 2026-11-29)
+
+The facet model with column roles, with each value as a constant and a kernel along the values in place of the
+thermometer code, with and without `plus` used by learned rules (`core/pynl/facet_axis.py`,
+`jobs/pynl/submit_facet_axis.sh`; the design in `docs/ARITHMETIC.md`, "Values as constants inside the facet model").
+I-RAVEN-X 3×10, values 0–50, 6000 puzzles, lr 3e-4, 60 epochs, the epoch picked on matched (selection 6000–6299);
+jobs 12112963–68. Exact is the argmax of the value distribution, as for the value axis. Through the thermometer code,
+which `best.json` holds, it is 1–3 points lower. Unseen exact was rescored from the saved checkpoints (job 12118182); the
+test pass is each training job's own, once per checkpoint.
+
+| model | weights | seed | epoch | unseen | test | Arithmetic exact, unseen / test |
+|---|---|---|---|---|---|---|
+| values as constants | 276,896 | 0 | 40 | 85.7 (59.3) | 86.5 (60.5) | 10.1 / 12.2 |
+| | | 1 | 40 | 86.9 (59.5) | 87.35 (60.35) | 10.7 / 12.3 |
+| | | 2 | 45 | 87.1 (59.1) | 87.4 (60.1) | 10.3 / 11.4 |
+| | | mean ± sd | | **86.6 ± 0.8** (59.3 ± 0.2) | **87.1 ± 0.5** (60.3 ± 0.2) | **10.3 ± 0.3** / **12.0 ± 0.5** |
+| with `plus` used by learned rules | 358,944 | 0 / 1 / 2 | 5 / 5 / 5 | **100.0** (**100.0**) at each | 100.0 / 99.95 / 100.0 (**100.0** at each) | 100 / 100 |
+| column roles (thermometer codes; §7, §14) | 288,328 | mean ± sd | | 94.2 ± 0.2 (27.6 ± 2.0) | 94.3 ± 0.5 (28.6 ± 1.5) | 39.6 ± 1.3 / 36.0 ± 2.1 |
+
+- **Per rule.** Without `plus`, Constant, Progression and Distribute are 100 at every seed, on unseen and on test (4984
+  test values of 6000). With `plus`, every rule is 100 on unseen at every seed. Column roles get 97.5 / 92.8 / 22.9 / 39.6
+  on unseen (§5).
+- **Selection.** With `plus`, selection was 100 from the first evaluation (epoch 5) at every seed, so epoch 5 is the
+  checkpoint. Unseen stayed at 100.0 (100.0) at every epoch scored, up to epoch 60. On test, every rule is 100 at
+  every seed (1678 Constant, 1649 Progression, 1657 Distribute and 1016 Arithmetic values). Matched misses one
+  puzzle of 2000 at seed 1, where the argmax has all three values right.
+- **Smoke runs** with `plus`, 500 puzzles, 300 unseen, the thermometer-code exact: lr 3e-4 (job 12112804) 99.3 (99.0)
+  at epoch 5, per rule 100 / 100 / 100 / 97.8; lr 1e-3 (job 12112805) 100.0 (99.7), 100 / 100 / 99.6 / 100.
+- **Shift check** (`--check-shift`, random weights; job 12112806): without `plus`, shifting every value of one
+  attribute by +1, +3 or −2 shifts the output by as much, to at most 1.1e-16, in all 26–40 puzzles per attribute and
+  shift; without the shift the outputs differ by 0.03 on average. With `plus` it is exact only in the 9–20 puzzles per
+  case whose `plus` atoms the shift leaves unchanged (largest difference 0.018 elsewhere).
+- **Against column roles,** the same structure with thermometer codes: values as constants solve the three rules that
+  keep their answer under the value shift (Distribute 22.9 → 100, Progression 92.8 → 100) and lose Arithmetic (39.6 →
+  10.3). Matched falls by 7.6 points because Arithmetic does, while whole-puzzle exact goes from 27.6 to 59.3.
+- **The price of `plus`,** in the same model: Arithmetic 10.3 → 100, matched 86.6 → 100. As in the value axis with `plus`
+  steps only, the grounding nearly gives the rule (`docs/ARITHMETIC.md`), so the `plus` row compares only with the one
+  without it.
+- **Larger values** (plan §4d, item 2; jobs 12118604–09 and 12118664–69). The same checkpoints, trained on 0–50, were
+  scored with no training on puzzles 6300–7299 of the 0–100 and 0–1000 files. The predictions were written first
+  (`docs/ARITHMETIC.md`, "Larger values"). Mean ± sd of three seeds; the rules are Constant / Progression / Distribute /
+  Arithmetic, exact by argmax:
+
+  | trained on 0–50, scored on | without `plus` | per rule | with `plus` | per rule |
+  |---|---|---|---|---|
+  | 0–50 (unseen, above) | 86.6 ± 0.8 (59.3 ± 0.2) | 100 / 100 / 100 / 10.3 ± 0.3 | 100.0 (100.0) | 100 throughout |
+  | 0–100 | 83.5 ± 1.3 (60.3 ± 0.3) | 100 / 100 / 100 / 6.7 ± 0.2 | 100.0 (100.0) | 100 throughout |
+  | 0–1000 | 72.2 ± 1.0 (56.9 ± 0.2) | 100 / 100 / 100 / 0.6 ± 0.4 | 99.97 ± 0.06 (100.0) | 100 throughout |
+
+  Every prediction held except one: Arithmetic without `plus` at 0–1000 came in at 0.6 against the predicted 1–5. With
+  `plus`, the one miss in 3000 puzzles (seed 0, 0–1000) is in matched only; the argmax has all three values right
+  there.

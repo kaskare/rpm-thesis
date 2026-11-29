@@ -654,13 +654,13 @@ def check_scale(model, samples_of, top, path, n_puzzles=100):
                   f"mean {np.mean(ctrl):.1e}", flush=True)
 
 
-def check_shift(model, samples_of, maxval, path, what):
+def check_shift(model, samples_of, maxval, path, what, n_puzzles=300):
     """Random weights: every context value of one attribute moved by k, in puzzles whose values stay at least K
     from the ends of the range before and after (the kernel is cut off at the ends, as a CNN's at its padding).
     The output for that attribute should move by k and the others stay the same; with plus, only as long as
     the plus atoms do not change; with the zero found, as long as the shifted zero is still on the axis."""
     from neuralogic.dataset import Dataset
-    data = B.load_iravenx(path, 6300, 300)
+    data = B.load_iravenx(path, 6300, n_puzzles)
     K = max(OFFSETS)
     print(f"random weights, {what}; max |output difference| after rolling the "
           f"original output by k", flush=True)

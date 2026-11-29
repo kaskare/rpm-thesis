@@ -241,6 +241,155 @@ three kinds of §1 (thesis outline 3.6 and Ch 7, which has the full table and Ch
   structure (Chollet §III.1.3 names this risk for generated tests). Nothing about human tests. How loudly to say it
   in Chapter 1 is the user's choice.
 
+## 4d. Plan after the supervisor's feedback (2026-11-28)
+
+What is left: four last experiments in this order, two more only if time is left, and a text built on one frame. Not
+to be done any more: further facet variants (beyond the one in item 1), the ViT, pixels, doubling and scaling. The
+feedback itself is in `docs/private/` (git-excluded).
+
+### What already exists, found while planning
+
+| item | what exists | what is missing |
+|---|---|---|
+| 1. plus in the main model | The value axis with `plus` used by learned rules (`value_axis.py --learned-plus`, job 11962269) gets 100.0 (100.0) on 3×10, values 0–50, Arithmetic exact 100, one seed. But it is a separate test bed: it is also given features in the shape of the rules (counts per value, distinct values, overlap with the question row), and it is compared only with itself. The main model's Arithmetic exact is 18.6 (one run), 20.7 ± 2.2 over three seeds; with column roles 39.6 ± 1.3. | The main model itself with the value axis and `plus`, without the rule-shaped features, three seeds. |
+| 2. larger values | That value-axis checkpoint, trained on 0–50, was already scored on 0–100: 99.2 (99.0), Arithmetic 100 (`docs/ARITHMETIC.md`, "On 3×10"). The data for 0–100 and 0–1000 exist (`data/iravenx/`). The facet model cannot transfer as it is: it reads a thermometer code with a weight per bit, and the bits above 50 were never trained. | The same test for item 1's model, with predictions written first, and 0–1000 if the grounding fits. |
+| 3. seeds | Three seeds: the facet model on 3×10 (named columns, column roles, row fold), Chapter 6's small-data comparisons, the twins. Two: the MLP and the object GNN at 6000. One: the facet model, GNN A and GNN B on I-RAVEN, the whole learning curve below 6000, the held-out Progression on size, the row swap on 3×10, the ViT. | See item 3. |
+| 4. the MLP | The 87.1% is the "predictive" MLP of Hersche et al. (2023, Learn-VRF; arXiv 2401.16024, Appendix A and B), cited in ARLC's Table 2: one MLP per attribute, on one-hot distributions of panel-level attribute values (PrAE's), three hidden layers of 1024 with layer norm, 300k weights, 50 epochs, and the eight candidates scored by cross-entropy. Per layout 97.6 / 87.1 / 61.8 / 99.4 / 99.4 / 98.7 / 65.6. Ours is one MLP over the flat vector of all panels and objects, generating the answer: 72.7 ± 1.2 on test, per layout (seed 0) 94.4 / 46.4 / 38.8 / 91.2 / 87.1 / 95.3 / 61.6. The gap is almost all in the grids (2×2: 87.1 against 46.4). | One run in their setup, to confirm it is the setup and not tuning. |
+| literature | RESULTS §1 lists ARLC, GPT-4, DeepSeek R1 and the 87.1 MLP; Chapter 5 shows only three pixel solvers (SCL, PredRNet, DRNet). ARLC is trained on 2×2 only and given the attribute labels: checked in `REFERENCE_CHECKS.md` §6 and again today in Table 2's caption, which says the same of PrAE. | A full table in the text, with metric and setting. |
+
+### The experiments, in the supervisor's order
+
+**1. The main model with the value axis and `plus` (3×10, values 0–50, three seeds).**
+- *Which model.* The facet model, in PyNeuraLogic, rather than GNN B. Item 2's transfer depends on the grounding,
+  `value_axis.py` already has the value axis, `plus` and the learned recurrence in PyNeuraLogic, and a value-axis run
+  takes 3–7 h on CPU, so speed is not the bottleneck. GNN B would need a value axis written from scratch in torch.
+- *Design* (built 2026-11-28, `core/pynl/facet_axis.py`, jobs `jobs/pynl/submit_facet_axis.sh`). The facet model
+  with column roles, written with the value as one more variable. The thermometer input becomes the kernel along
+  the values (`off`, one weight vector per offset −2..2). The facets, the role-pair messages along a row, the panel
+  summaries, the row relation and the answer are the facet model's at every value; a facet takes messages only at
+  the values of its own window, which keeps the grounding to about 26 MB a puzzle. The facet model's context is a
+  function of the rows' values, so written with the value it splits into a part at each value (read by the answer
+  at the same value) and a part averaged over the values (which tells the rule). The answer is a score per value
+  and a softmax. `plus` comes with the learned state of `--learned-plus`. None of the value axis's counts, distinct
+  values or overlap. Widths 32, 64, 128 as in the facet run it is compared with: 359k weights with `plus`, 277k
+  without (the facet model with column roles: 288k). The number and position channels are left out, since every
+  I-RAVEN-X panel holds one object in the centre.
+  Risk: without the counts Distribute may fall back to the facet model's 11–23. If it does, counting goes in as one
+  more declared background relation, and both versions are reported. It did not: Distribute is 100 at every seed
+  without the counts, so no counting relation was added.
+- *Runs.* A smoke run, then three seeds at 6000 puzzles, and three seeds of the same model without `plus`, which
+  prices the knowledge. Matched and exact per rule on unseen 6300–7299, epoch picked on 6000–6299, one test pass on
+  8000–9999 per final checkpoint. Submitted 2026-11-28 at learning rate 3e-4, the facet model's: jobs 12112963
+  (plus, seed 0), 12112964 (no plus, seed 0), 12112965 and 12112966 (seed 1), 12112967 and 12112968 (seed 2).
+  The smoke run on 500 puzzles (job 12112804) gave 99.3 (99.0) unseen after 5 epochs, per rule
+  100 / 100 / 100 / 97.8. With random weights and no `plus` the outputs follow a shift of the values exactly
+  (largest difference 1e-16 in all 26–40 puzzles per attribute and shift).
+  **Results so far (2026-11-29; RESULTS §15).** Without `plus`, all three seeds finished with their test pass: unseen
+  86.6 ± 0.8 matched, per rule 100 / 100 / 100 / 10.3 ± 0.3, test Arithmetic 12.0 ± 0.5. The value shift solves the
+  three rules that have it (Distribute 22.9 → 100 over column roles) and Arithmetic falls to the value axis's level
+  without `plus` (11.1), so the value axis's split was not the work of its counts. With `plus`, every seed picked
+  epoch 5 at 100.0 (100.0) unseen, 100 on every rule. On test it scores 99.98 ± 0.03 (100.0), with 100 on every
+  rule at every seed. As in the value axis with `plus` steps only, the grounding nearly gives the rule here. Item 1
+  is done.
+- *Reported against* the facet model with column roles (39.6 ± 1.3 Arithmetic exact) and named columns (20.7 ± 2.2):
+  the same structure, with only the value representation and `plus` changed.
+- *Time.* Built and smoke-tested in a day. A run takes about 20 h and 190 GB (0.2 s a puzzle per training pass,
+  measured on 20 puzzles), so the six runs at once take about a day. Measured: without `plus` 17.4 h (1 h grounding)
+  and 225 GB peak; with `plus` 2.2–3.9 h grounding and 22.8–25.9 h training, 25.6–30.4 h a run, and the same peak.
+
+**2. Larger values: trained on 0–50, tested on 0–100, and on 0–1000 if the grounding fits.**
+- *First, from the data:* which steps, offsets and sums occur at 0–100 and 0–1000 that never occur at 0–50. The
+  kernel has one weight per offset, and offsets never seen in training have untrained weights.
+- *Then the predictions, written and dated before any scoring* (as for the twins). For each rule, which test rows
+  are renamings of rows seen in training and so must come out right, which need an unseen offset or step and so have
+  no guarantee, and what `plus` guarantees for Arithmetic: a sum up to 100 is computed by the grounding, not by a
+  weight.
+- *Then score* item 1's checkpoints, no training. At 0–1000 the `plus` table has about 500,000 facts, so a memory
+  test comes first. `--peano` derives the same atoms from the zero and `next` by recursion, which keeps the template
+  free of any table, though the grounding stays as large.
+- *A caution for the text.* The transfer comes from two choices: values left unnamed, and `plus` given. A torch model
+  could get the same with a convolution along the values written by hand. So the claim should be that a NeuraLogic
+  template states this declaratively, with `plus` even derived by recursion, not that GNNs cannot do it. The same
+  holds for the supervisor's remark that only recursion can carry the transfer: the measurement in the first step says how
+  much of it the shared kernel already carries.
+- *Done 2026-11-29.* The data counts (`analysis/value_range_counts.py`) and the predictions are in
+  `docs/ARITHMETIC.md`, "Larger values: predictions", written at 17:04 before any scoring. Progression's steps are the
+  same at every range and the kernel's offsets are all trained, so no weight is untrained. Without `plus` the model
+  cannot tell gaps larger than 4 apart (exact with random weights, `analysis/stretch_check.py`), so most larger-value
+  attributes are renamings of 0–50 ones. Scoring: `jobs/pynl/submit_facet_axis_range.sh` on copies of the six
+  checkpoints (`experiments/facet_axis_transfer_ckpts/`).
+- *Results, 2026-11-29* (`docs/RESULTS.md` §15, `docs/ARITHMETIC.md`, "Results at 0–100" and "Results at 0–1000").
+  Without `plus`: 83.5 (60.3) at 0–100 and 72.2 (56.9) at 0–1000. Constant, Progression and Distribute stay at 100,
+  and Arithmetic falls from 10.3 to 6.7 and 0.6. With `plus`: 100.0 (100.0) and 99.97 (100.0), every rule at 100.
+  Every prediction held except Arithmetic without `plus` at 0–1000, which came in below the predicted 1–5. Scoring at
+  0–1000 with `plus` took 4.2–4.4 h per checkpoint, in four parts, with a peak of about 53 GB. So the caution about untrained weights did not bite
+  here: no weight was untrained, and without `plus` the shared kernel carries the transfer by itself for the rules
+  that have the value shift. With `plus`, Arithmetic transfers through the grounding of the walk, not through a
+  learned table.
+
+**3. Seeds: the main tables in three seeds, matched and exact, the baselines included.** These runs depend on nothing
+else, so they can be submitted on the first day and run while item 1 is built.
+
+| table | runs to add | cost |
+|---|---|---|
+| I-RAVEN, Chapter 5.1 | facet 2, GNN B 2, GNN A 2, object GNN 1, MLP 1, object GNN 16× 2 | facet 14–15 h and up to 420 GB each; torch up to about 10 h each |
+| learning curve, Chapter 5.4 (300, 1000, 3000) | facet 6; GNN B, GNN A, object GNN, MLP 6 each | the same number of updates at every size, so about as long as at 6000 |
+| held-out Progression on size | facet 2, GNN B 2 | as above |
+| 3×10 rows | per-panel gates 2, content gates 2, GNN A 2, GNN B 2 | facet about 5 h and 96 GB each |
+
+About 18 facet runs and 40 torch runs: a few days of queue, mostly the facet runs on I-RAVEN, whose memory limits how
+many run at once. Every new checkpoint gets its one test pass, and the tables show mean ± sd for matched and exact.
+The ViT stays at one seed (no more ViT runs); only if you want it, two more seeds of the ViT at width 224 and 6000
+puzzles, two GPU runs.
+
+**4. The MLP: a different setup, most likely, not under-tuning.** The published MLP has one network per attribute
+on panel-level values, which is the attribute structure of our ladder's third rung, and it picks among the
+candidates. Ours sees one flat vector, the first rung. One check: our MLP rebuilt in their setup as far as the paper
+states it (one MLP per attribute, panel-level values, candidates scored), three seeds, all seven layouts, a few GPU
+hours. If it lands near 87, the text says so in one paragraph, and the MLP becomes an example of the frame: the same
+network, given the attribute structure, gains about 15 points.
+
+### Only if time is left
+- Number and Position by the same recipe: slot atoms with a cyclic `next` over the slots, `plus` on the counts.
+  Half of it exists: `core/pynl/value_axis_iraven.py` (job 11932368) has the slots as constants on a ring, the count
+  as a fourth attribute and `plus` on it, on all seven I-RAVEN layouts, 99.3 (75.1) at 6000 puzzles. But its rules
+  are given (weight-free sums and checks, slot descriptors as facts), and it is not the facet model.
+- A-I-RAVEN (Małkiński and Mańdziuk): the regimes with rules on attributes held out from training. Their generator
+  has to be run first.
+
+### The text
+1. **One frame.** A NeuraLogic template sets a reasoner's inductive bias with three choices: what it names (the
+   structure, a node per attribute of each object, much as a GNN), what it leaves unnamed (variables, whose
+   symmetries come with the grounding), and which background relations it adds (`plus`, `next`, possibly derived by
+   recursion), which give symmetries the data does not. Into Chapter 1's contributions, Chapter 3 and Chapter 8.
+   GNN B becomes one more implementation of the same design, and a positive result: the bias carries over. Section
+   5.5 ("not the framework") is rewritten in that light.
+2. **Orbits as the accounting:** how much data each choice saves, where the ceiling is, what carries over to a larger
+   problem. Plain language in the main text, with the temperature example; the group theory (torsors and the like)
+   goes into footnotes or the appendix.
+3. **Three demonstrations, one per choice,** as the spine of the results:
+   - structure: I-RAVEN and data efficiency (Chapter 5);
+   - symmetry: Progression on size held out from training, and the shortcut when rows are exchanged on I-RAVEN-X
+     (Chapter 6);
+   - knowledge: Arithmetic through `plus` on I-RAVEN-X, and the transfer to larger values (Chapter 7, which keeps the
+     twins as the worked example of the accounting, then items 1 and 2).
+4. **A comparison with the literature,** every number checked against its paper, with the metric (selection among
+   eight, our matched, our exact) and the setting (attribute labels or pixels, layouts trained on, whether
+   candidates or rule labels are seen):
+   - I-RAVEN, from ARLC's Table 2 and the papers themselves: NVSA 88.1, ARLC 92.4 / 92.6 (2×2 only), PrAE 71.1
+     (2×2 only), Learn-VRF 79.5, the MLP 87.1, GPT-3 86.5, SCL, and the three pixel solvers already in 5.1. SCL is
+     84.3 in ARLC's table and 95.0 in its own paper, so the table says where each number comes from.
+   - I-RAVEN-X, from Hersche et al. (2024) and arXiv 2510.17496: ARLC learned and programmed, GPT-4, DeepSeek R1.
+5. Then, as planned before: the consistency check of every number, the LaTeX, the listening files.
+
+### Order
+1. First day: submit item 3's runs; start building item 1; set up item 4's run.
+2. Item 1: smoke run, then the six runs. While they train: item 2's measurement and predictions, and the literature
+   table, which needs no compute.
+3. Item 2's scoring, item 4's result.
+4. The text: the frame, the three demonstrations, the numbers from items 1–4.
+5. The extras, only if time is left.
+
 ## 5. Already in the notes
 | evidence | where |
 |---|---|

@@ -1,13 +1,18 @@
 # Arithmetic
 
-Which models do well on every rule except Arithmetic, on every dataset? Last updated 2026-11-02.
+Which models do well on every rule except Arithmetic, on every dataset? Last updated 2026-11-29: values as constants
+inside the facet model, with and without `plus` ("Values as constants inside the facet model"), and the same
+checkpoints on values 0–100 and 0–1000, with predictions written first ("Larger values").
 
 Cells are exact % per rule on unseen puzzles, in the order **Constant / Progression / Distribute / Arithmetic**.
 I-RAVEN counts type, size and colour together, as `docs/RESULTS.md` §4 does; I-RAVEN-X counts every attribute value
-(§5). One seed each.
+(§5). One seed each, except the rows marked 3 seeds.
 
 | model | I-RAVEN | 3×3, 0–10 | 3×10, 0–50 |
 |---|---|---|---|
+| facet, column roles, values as constants, 3 seeds | – | – | **100 / 100 / 100 / 10.3 ± 0.3** |
+| the same with `plus` used by learned rules, 3 seeds | – | – | 100 / 100 / 100 / 100 |
+| facet, column roles (thermometer codes), 3 seeds | – | – | 97.5 / 92.8 / 22.9 / 39.6 ± 1.3 |
 | value axis, without `plus` | 84.9 / 97.7 / 98.1 / 65.7 | 100 / 100 / 99.9 / 70.7 | **100 / 100 / 100 / 11.1** |
 | value axis, with `plus` (rules given) | 85.3 / 99.4 / 99.6 / 98.5 | 100 / 100 / 100 / 99.4 | 100 / 100 / 100 / 100 |
 | copy links, per-panel gates | 84.5 / 90.0 / 89.4 / 85.5 | 99.6 / 100 / 100 / 98.3 | 100 / 92.9 / 86.8 / 30.2 |
@@ -1325,6 +1330,154 @@ an effect of the zero and `next`.
 **What it shows:** the knowledge arithmetic needs is small (a zero, `next` and one recursive rule) and fits in a
 lifted template. **What it does not:** the recursion is written in, not learned. Weights cannot change which atoms
 exist, so a model that found u + (w + 1) = (u + w) + 1 by itself would need rule learning, not weight learning.
+
+## Values as constants inside the facet model (2026-11-29)
+
+**The question** (the supervisor's feedback of 28 November; plan §4d, item 1). The value axis has every rule but
+Arithmetic at 100 without `plus`, and Arithmetic at 100 with it. Does that split hold inside the main model, with
+none of the value axis's rule-shaped features, and what does `plus` add to the same model?
+
+**The model** (`core/pynl/facet_axis.py`; RESULTS §15). The facet model with column roles, with the value as one more
+variable instead of a thermometer code:
+- the input is a kernel along the values, one weight vector per offset −2..2 from an object's own value;
+- the facets, the role-pair messages, the row relation and the answer are the facet model's at every value, and a
+  facet takes messages only within its object's window of ±2;
+- the context splits into a part at each value, read by the answer at the same value, and a part averaged over the
+  values, which tells the rule;
+- the answer is a softmax over the values 0–50;
+- no counts, distinct values or overlap.
+
+With `plus`, the learned state of "Numbers as objects" walks along each row, with `plus` steps only (`st`, `ck`).
+Without `plus` the model is exactly shift-equivariant: with random weights, a shift of every value by +1, +3 or −2
+shifts the output by as much, to 1e-16, in every puzzle checked.
+
+**Results.** I-RAVEN-X 3×10, values 0–50, 6000 puzzles, lr 3e-4, 60 epochs, the epoch picked on matched, three seeds.
+Exact value per rule on unseen puzzles 6300–7299 (506 Arithmetic attribute values):
+
+| model | weights | Constant | Progression | Distribute | Arithmetic | Arithmetic, test |
+|---|---|---|---|---|---|---|
+| column roles (thermometer codes) | 288k | 97.5 ± 2.8 | 92.8 ± 1.6 | 22.9 ± 0.8 | 39.6 ± 1.3 | 36.0 ± 2.1 |
+| values as constants | 277k | 100 | 100 | 100 | 10.3 ± 0.3 | 12.0 ± 0.5 |
+| values as constants, `plus` used by learned rules | 359k | 100 | 100 | 100 | 100 | 100 |
+| value axis without `plus` (one seed, for reference) | 10.7k | 100 | 100 | 100 | 11.1 | – |
+
+Every no-plus seed has 100 on the other three rules on unseen and on test (4984 test values of 6000), and Arithmetic
+at 10.1 / 10.7 / 10.3 (test 12.2 / 12.3 / 11.4 of 1016). The `plus` runs picked epoch 5 at every seed and stayed at
+100 at every epoch up to 60. On test every rule is 100 at every seed, Arithmetic included (1016 of 1016).
+
+- **The value shift solves the three rules that have it.** Distribute goes from 22.9 to 100 against column roles,
+  Progression from 92.8 to 100. These are the rules that keep their answer when every value moves alike.
+- **Arithmetic falls to the value axis's level.** 10.3 here, 11.1 there. So the value axis's split was not the work of
+  its counts or other rule features: a model that treats values alike cannot tell a sum without the zero, as the
+  shift check in "Plus and minus apart" says. The thermometer code names every value, and with it column roles reach
+  39.6 by learning a table.
+- **`plus` gives the rest.** In the same model, Arithmetic goes from 10.3 to 100 and matched from 86.6 to 100. As in the
+  value axis with `plus` steps only ("On 3×10: eight steps"), the grounding nearly gives the rule: the walk adds and
+  subtracts exactly, and whether `ck` exists at all marks the Arithmetic rows (in the value axis, every Arithmetic
+  row and 1–4% of the others). The weights learn to read it.
+  Compare the `plus` row only with the row above it.
+
+## Larger values: predictions (written 2026-11-29 17:04 CET, before any scoring)
+
+**The test** (plan §4d, item 2). The six checkpoints of the section above, trained on values 0–50, scored without
+any training on I-RAVEN-X 3×10 puzzles 6300–7299 with values 0–100 and 0–1000. The weights do not depend on the range:
+only the values, the `off` facts and the `plus` facts grow.
+
+**What is new in the data** (`analysis/value_range_counts.py`, no model; percentages of the attribute values with each
+rule):
+
+| | 0–50 | 0–100 | 0–1000 |
+|---|---|---|---|
+| Progression steps | ±1, ±2 | ±1, ±2 | ±1, ±2 |
+| Arithmetic row sums; above 50 | 23–49; 0% | 46–99; 97% | 487–999; 100% |
+| Arithmetic operands equal to 0 | 53.7% | 46.6% | 26.4% |
+| values the walk reaches on an Arithmetic question row | 5.7 | 9.1 | 34.9 |
+| the walk reaches the answer, Arithmetic | 100% | 100% | 100% |
+| Arithmetic answer within 2 of a context value / in the context | 70.0 / 33.8% | 50.5 / 26.2% | 24.4 / 11.4% |
+| attribute fits into 0–50 by squeezing gaps: Constant, Distribute | 100% | 100% | 100% |
+| the same, Progression / Arithmetic | 100 / 100% | 76.9 / 96.5% | 50.9 / 0.6% |
+
+**What the template guarantees without `plus`.** Two values meet in the network only if their windows of ±2 share a
+value, that is, if they differ by at most 4. So the model cannot tell how large a larger gap is: squeezing every gap
+above 4 down to 5 (keeping the window cut-off at the ends of the range) gives the same output, moved with the values.
+Checked with random weights (`analysis/stretch_check.py`, job 12118599): 102 of 102 attributes of 34 puzzles agree to
+1e-16; with `plus` none of the 102 does. So an attribute that "fits" above is a renaming of an attribute on 0–50, and
+the model treats it exactly as that one. This covers the argmax, not matched: matched reads the whole distribution, and
+a wider range puts more values into it.
+
+The kernel has only the offsets −2..2, all trained, and Progression's steps are the same at every range. So no weight
+is untrained here.
+
+**Predictions**, exact value per rule (argmax). At 0–50 without `plus`: 100 / 100 / 100 / 10.3; with `plus`: 100
+throughout.
+
+| | Constant | Progression | Distribute | Arithmetic |
+|---|---|---|---|---|
+| without `plus`, 0–100 | 100 | 100 | 100 | 5–9 |
+| without `plus`, 0–1000 | 100 | ≥ 99 | 100 | 1–5 |
+| with `plus`, 0–100 | 100 | 100 | 100 | ≥ 99 |
+| with `plus`, 0–1000 | 100 | ≥ 99 | 100 | ≥ 95 |
+
+How sure, and why:
+- **Constant and Distribute without `plus`:** every attribute is a renaming of a 0–50 one. The guarantee is the
+  renaming; that the model is right on the renamed one is expected from its 100 on 0–50.
+- **Progression without `plus`:** guaranteed in the same way for 77% (0–100) and 51% (0–1000). In the rest, rows of
+  step 2 lie too far apart to fit into 0–50. Each row looks like a training row, so 100 is expected, not guaranteed.
+- **Arithmetic without `plus`:** no way to compute a sum. The model can only name a value near the context, and that
+  happens less often for the answer (in the context: 33.8 → 26.2 → 11.4%). Scaling 10.3 by those shares gives 8 and
+  3.5; the value axis without `plus` fell from 11.1 to 7.0 at 0–100.
+- **Arithmetic with `plus`:** the walk computes the sum at any range, and its two matrices are the same for every
+  value. No exact guarantee: rows have fewer zeros and reach more values than in training, so the state at the answer
+  mixes differently. 0–100 is the safer prediction.
+- **The other rules with `plus`:** no guarantee, because `plus` ties the values to the zero. Chance hits of the walk
+  get rarer at larger ranges, which should help.
+- **Matched** is not predicted from the symmetry. Expected: without `plus` a few points below 86.6 at 0–100; with
+  `plus` 99 or more at 0–100. At 0–1000 it may fall below what the argmax suggests if probability spreads over the
+  many values with nothing on them.
+
+**What would refute the account:** Constant or Distribute below 99 without `plus`, or Arithmetic with `plus` below 95
+at 0–100.
+
+### Results at 0–100 (scored after the predictions; jobs 12118604–09)
+
+Copies of the six checkpoints (`experiments/facet_axis_transfer_ckpts/`), puzzles 6300–7299 of the 0–100 file, no
+training (`jobs/pynl/submit_facet_axis_range.sh`). Exact value per rule, argmax; mean ± sd of three seeds:
+
+| 3×10, 0–100, trained on 0–50 | matched (exact) | Constant | Progression | Distribute | Arithmetic |
+|---|---|---|---|---|---|
+| without `plus` | 83.5 ± 1.3 (60.3 ± 0.3) | 100 | 100 | 100 | 6.7 ± 0.2 |
+| with `plus` | 100.0 (100.0) | 100 | 100 | 100 | 100 |
+
+Every prediction for 0–100 holds, at every seed (858 Constant, 815 Progression, 842 Distribute and 485 Arithmetic
+values): without `plus` Arithmetic 6.4 / 6.8 / 6.8 against the predicted 5–9, and matched 82.5 / 83.1 / 85.0,
+a few points under 86.6; with `plus` 100 on every rule and matched 100.
+
+### Results at 0–1000 (scored after the predictions; jobs 12118664–69)
+
+The same checkpoints on puzzles 6300–7299 of the 0–1000 file. With `plus` they were scored in four parts of 250
+puzzles to save memory. Each checkpoint took 4.2–4.4 h, with a peak of about 53 GB. Mean ± sd of three seeds:
+
+| 3×10, 0–1000, trained on 0–50 | matched (exact) | Constant | Progression | Distribute | Arithmetic |
+|---|---|---|---|---|---|
+| without `plus` | 72.2 ± 1.0 (56.9 ± 0.2) | 100 | 100 | 100 | 0.6 ± 0.4 |
+| with `plus` | 99.97 ± 0.06 (100.0) | 100 | 100 | 100 | 100 |
+
+The counts are 789 Constant, 860 Progression, 851 Distribute and 500 Arithmetic values, at every seed.
+
+- **Held:** every prediction with `plus`, and Constant, Progression and Distribute without it. The renaming
+  guaranteed only 51% of the Progression attributes; the rest came out right as well.
+- **Missed: Arithmetic without `plus`.** It scored 0.6 / 0.2 / 1.0 (3, 1 and 5 of 500), below the predicted 1–5. The
+  prediction assumed that the hits scale with how often the answer lies in the context. Hits per such answer were
+  0.30 at 0–50 (10.3 of 33.8) and 0.26 at 0–100 (6.7 of 26.2), but only 0.05 at 0–1000 (0.6 of 11.4). Why they drop
+  that much was not checked. This is not one of the outcomes named above as refuting the account, but the estimate
+  behind the prediction was wrong.
+- **Matched with `plus`:** seed 0 gets one puzzle of 1000 wrong although its argmax has all three values right.
+  Matched reads the whole distribution through thermometer codes, so this is the kind of slip the predictions warned of
+  at 0–1000. The puzzle itself was not inspected.
+- **Without `plus`, exact stays close to the share of puzzles with no Arithmetic attribute:** 55.6, 57.9 and 56.7% of
+  puzzles 6300–7299 at 0–50, 0–100 and 0–1000, against exact 59.3, 60.3 and 56.9. Matched falls much more (86.6, 83.5,
+  72.2), because it also counts puzzles whose wrong Arithmetic value still lies nearest the right candidate. At
+  0–1000 that happens less often.
 
 ## Does it grok?
 
