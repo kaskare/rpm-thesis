@@ -128,7 +128,7 @@ Notes on the main table:
   - "strongest" is the run with the highest selection accuracy among all object-level runs on that dataset
     (MLP and GNN, 1× to 64×, with and without regularization, §23.4). Selection is 300 puzzles, so it does not
     always pick the best unseen score (3×3: the regularized MLP reaches 95.1).
-  - A and B are one seed each (notes draft `docs/notes_attr_gnn_draft.md`).
+  - A and B are one seed each (notes §23.5).
 - **Literature:** from the respective papers; they see candidates or train differently, so they are not
   directly comparable.
 

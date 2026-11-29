@@ -1,6 +1,7 @@
 # Reference checks for the thesis drafts (2026-11-23)
 
-This file goes with `references.bib`. It records, for every work cited as (Author, Year) in
+This file goes with `thesis_latex/references.bib`, the only copy, which the LaTeX build reads. It records, for
+every work cited as (Author, Year) in
 `abstract_introduction.md` and `ch2` to `ch8`, what was checked and where, and every sentence in the drafts that
 the source does not support as written. The chapter files were not edited; Section 8 lists the changes they need,
 chapter by chapter, with the sentence quoted.

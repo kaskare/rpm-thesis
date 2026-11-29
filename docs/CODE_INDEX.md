@@ -94,7 +94,7 @@ Options of `bench_hub_grounding.py --template facet`:
 
 | file | what it is |
 |---|---|
-| `core/frontend/train_frontend.py`, `predict_frontend.py`, `extract_objects.py` | The ResNet-18 perception frontend (torch, trained on RAVEN). Checkpoints: `log/universal_frontend_correct_proportional_mean1`, `_mean3`. |
+| `core/frontend/train_frontend.py`, `predict_frontend.py` | The ResNet-18 perception frontend (torch, trained on RAVEN). Checkpoints: `log/universal_frontend_correct_proportional_mean1`, `_mean3`. |
 | `core/pynl/pixel_pipeline.py`, `submit_pixels.sh` | `perceive` (env `nvsa`, GPU): runs the frontend over every I-RAVEN panel into `experiments/frontend_preds/`; `panels_from_preds` decodes them for the end-to-end runs. |
 | `torch_gnn/gnn_solver.py` | Kept for `load_frontend`, which `pixel_pipeline.py` uses. |
 | `core/gnn/` | The inherited data package: `gnn.data.canonical_positions` (the slot fix of §10) and `CONFIG_POS_MAP`, used by the symbolic reader, the frontend and the data checks. |
@@ -127,3 +127,5 @@ pynl_symbolic_e2e.py ──imports──> pixel_pipeline.py (panels_from_preds) 
 - `archive/pyneuralogic_experiments/`: the porting-stage PyNeuraLogic models (pure, softmax, aligned, hybrid,
   ladder).
 - `archive/pyneuralogic_2026-03-31_to_05-06/`: the April 2026 spatial PyNeuraLogic GNN.
+- `archive/unused_2026-11-29/`: three tools nothing used any more (the frontend's hand-run object extraction, two
+  data-preview scripts). See its `README.md`.

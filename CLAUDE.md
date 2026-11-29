@@ -41,7 +41,7 @@ Layout (since 2026-11-08):
 - `jobs/pynl/`, `jobs/baselines/`, `jobs/frontend/`: SLURM job scripts only.
 - `notebooks/`: all notebooks. `docs/`: all written output (results, findings, notes, plan, executed notebook
   pages, figures); `docs/private/` is git-excluded.
-- `red_team/`: one critical review per markdown file in `docs/`.
+- `red_team/thesis.md`: an examiner's read of the thesis drafts, the objections worst first.
 
 Scripts run from the repo root (`python3 core/pynl/bench_hub_grounding.py ...`), so `data/` and `experiments/`
 paths are unchanged. Scripts outside `core/` put the `core/` folder they need on `sys.path`, so imports stay bare
