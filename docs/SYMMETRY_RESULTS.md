@@ -30,10 +30,10 @@ answer stays right, but the generator may never produce the transformed puzzle (
 | value shift | task; not for Arithmetic | general | value axis, 3×10 | less data, fewer weights, unseen values | 100 puzzles: 99.0 vs 38.3 |
 | value shift, in the main model (values as constants instead of thermometer codes) | task; not for Arithmetic | general | facet, column roles, 3×10 | accuracy on full data for the rules that have it; costs Arithmetic | 6000 puzzles, exact: Distribute 100 vs 22.9 ± 0.8, Arithmetic 10.3 ± 0.3 vs 39.6 ± 1.3 (3 seeds) |
 | operand order (middle columns) | task | generator | column roles, 3×10 | accuracy on full data, fewer weights | 94.9 (one run) vs 87.4 ± 1.8 (3 seeds) at equal size |
-| rows 1 ↔ 2 | data on I-RAVEN and 3×3, task on 3×10 | general | content gates, 3×10 | removes a shortcut | swapped rows: 94.9 vs ≈60.0 |
+| rows 1 ↔ 2 | data on I-RAVEN and 3×3, task on 3×10 | general | content gates, 3×10 | removes a shortcut | swapped rows: 93.7 ± 1.3 vs ≈59.6 ± 0.7 (3 seeds) |
 | one step per column (row fold) | task; Progression only | mixed | row fold, 3×10 | fewer weights, Progression | 305k vs 1,411k; Progression 97.2 ± 1.7 vs 86.0 ± 7.5 (3 seeds) |
 | components | data | generator | facet, attribute GNNs, I-RAVEN | an unseen layout | up-down never trained: 99.1–99.9 vs 13–24 |
-| attributes | data | general | facet, attribute GNN B, I-RAVEN | an unseen rule on an attribute | size exact 87.7 and 84.1 vs 18–24 |
+| attributes | data | general | facet, attribute GNN B, I-RAVEN | an unseen rule on an attribute | size exact 87.7 and 84.1 vs 18–24 (seeds 0–2: 88.6 ± 1.0 and 84.7 ± 0.6) |
 | rows 1 ↔ 2 | data on I-RAVEN | general | ViT, I-RAVEN | less data | 3000 puzzles: 68.2 ± 5.7 vs 48.2 ± 5.2 (3 seeds) |
 | sum's moves, one operand with the answer (`plus` used by learned rules) | task | general on small numbers (here 0–50, past them) | value axis, rule twins, rows of 3 | less data | sum, 100 puzzles: 98.2 ± 0.8 vs 4.5 ± 2.3 exact (3 seeds) |
 | | | | facet with values as constants, 3×10 | Arithmetic on full data | 6000 puzzles: Arithmetic 100 vs 10.3 ± 0.3 exact (3 seeds) |
@@ -114,8 +114,8 @@ generator produces. I-RAVEN-X 3×10, values 0–50, matched:
 
 | model | as is | rows 1 ↔ 2 | middle columns 2 ↔ 3 |
 |---|---|---|---|
-| copy links, per-panel gates (no row symmetry) | 97.8 | **≈60.0** | – |
-| copy links, content gates | 94.9 | identical | 74.9 |
+| copy links, per-panel gates, no row symmetry (3 seeds) | 97.7 ± 0.6 | **≈59.6 ± 0.7** | 83.8 / 84.0 (seeds 1 / 2) |
+| copy links, content gates (3 seeds) | 93.7 ± 1.3 | identical | 75.6 ± 1.7 |
 | facet, named columns (3 seeds) | 87.4 ± 1.8 | identical | 71.1 ± 1.0 |
 | column roles (3 seeds) | 94.2 ± 0.2 | identical | identical |
 | column roles + content gates | 96.3 | identical | identical |
@@ -123,7 +123,8 @@ generator produces. I-RAVEN-X 3×10, values 0–50, matched:
 
 - **The shortcut:** per-panel gates learned Distribute by address, because on 3×10 Distribute rows are row 1 shifted by a
   constant step. Swapping rows drops their Distribute puzzles from 98.3 to 39.5. So the table's highest as-is score is
-  not a solution of the rule, and content gates give up 2.9 points to lose the shortcut.
+  not a solution of the rule, and content gates give up 2.9 points to lose the shortcut (4.0 over three seeds). At
+seeds 1 and 2 Distribute exact on swapped rows falls to 1.2 and 1.0.
 - **Column roles + content gates** is the best model with both guarantees: 96.3 (43.7) at 314k weights.
 - **On I-RAVEN and 3×3** these are data symmetries, so the training data already teaches them: labelled and separate
   models move by at most 0.8 points under mirror and size ↔ colour.
@@ -145,7 +146,7 @@ generator produces. I-RAVEN-X 3×10, values 0–50, matched:
 | | object GNN / ViT 224 / ViT 224 with rows / MLP | 23.6 / 14.0 / 13.7 / 13.3 (chance 12.5) |
 | the same, Arithmetic, type, size and colour exact with the occupancy given | facet / attribute GNN B / A | 94.3 / 97.6 / 98.5 |
 | | object GNN / ViT 224 / ViT 224 with rows / MLP | 19.9 / 16.6 / 15.1 / 12.2 |
-| unseen rule on an attribute: no Progression on Size in training, size exact on it | facet / attribute GNN B | **87.7** / **84.1** (89.9 / 89.4 trained on it, 3000 puzzles) |
+| unseen rule on an attribute: no Progression on Size in training, size exact on it | facet / attribute GNN B | **87.7** / **84.1** (89.9 / 89.4 trained on it, 3000 puzzles); seeds 0–2: 88.6 ± 1.0 / 84.7 ± 0.6, a loss of 0.5 ± 1.5 / 2.7 ± 2.4 against 3000 puzzles and 2.1 ± 1.5 / 1.6 ± 2.6 against 6000 |
 | | attribute GNN A, same sharing with labels | 42.3 (85.9) |
 | | ViT 224 with rows / object GNN / MLP / ViT 224 | 23.6 / 20.6 / 19.7 / 18.5 (65.3 / 83.2 / 68.0 / 48.9) |
 
@@ -160,6 +161,15 @@ every model without them stays under 24 on the layout it never saw and on the he
 The labels in GNN A cost it 41.8 points there and nothing on the unseen layout. Row length does not follow from these
 symmetries: roles are blind to the order of the middle columns but not to their number, and the fold transfers only
 Constant, whether trained on one row length or on two (rows of 5 and 10).
+What does carry row length is a template with no pooling, where every row-level rule is a recursion along `next`
+and nothing names the row length: row recursion v2 (41 weights, rules written in, only their weighting learned),
+trained on rows of 3 at 0–50, gets 100 on every rule on rows of 3 to 20 and on values up to 1000, three seeds
+(RESULTS §16). The facet model with only its column averages removed, still pooling with MAX, fits rows of 3 and
+falls to 55–63 matched on longer rows, Arithmetic 0–28. With the rules learned instead, row recursion v4 (learned checks
+between neighbours, the same at every position along `next`, an end check at the last panel, joined by an exact AND;
+1705 weights, no pooling) gets 88.1 matched on rows of 20 from rows of 3, three seeds, against 56.4 for v3, whose check
+named the first and last panel. Taking the position flags out (a translation symmetry along `next`) is what carried
+the length; one rule per seed still decays (RESULTS §16).
 
 ## 6. Where symmetry does not help
 
@@ -272,17 +282,18 @@ with each other. The facet model with `plus` has addition given, so it compares 
 ## 7. Extra: the baselines
 
 Same task and metrics. These comparisons mostly differ in more than one symmetry, so they support sections 2–6 and do
-not replace them. MLP and object GNN at full data are regularized, mean of 2 seeds; the rest one seed.
+not replace them. MLP and object GNN at full data are regularized, mean of 2 seeds (3 on I-RAVEN, 2026-12-02); the
+attribute GNNs, and the facet model on I-RAVEN, are means of 3 seeds; the rest one seed.
 
 **At about the facet model's size:**
 
 | model | I-RAVEN | 3×3, 0–10 | 3×10, 0–50 |
 |---|---|---|---|
-| facet, for reference | 97.3 (69.1), 267k | 99.2 (97.0), 267k | 85.4 (15.0), 1,411k |
-| attribute GNN B, relative labels (symmetric) | 96.8 (67.9), 267k | – | 85.8 (3.5), 1,599k |
-| attribute GNN A, absolute labels | 95.0 (62.5), 266k | – | 95.0 (27.7), 1,596k |
-| object GNN | 90.5 (55.1), 265k | 93.9 (67.7), 265k | 85.3 (4.2), 1,593k |
-| MLP | 72.0 (27.5), 264k | 95.1 (74.3), 266k | 84.5 (2.7), 1,599k |
+| facet, for reference | 96.9 ± 0.4 (68.2), 267k | 99.2 (97.0), 267k | 85.4 (15.0), 1,411k |
+| attribute GNN B, relative labels (symmetric) | 95.8 ± 1.0 (64.7), 267k | – | 86.5 ± 2.3 (5.6), 1,599k |
+| attribute GNN A, absolute labels | 95.1 ± 0.6 (62.4), 266k | – | 96.6 ± 1.4 (34.5), 1,596k |
+| object GNN | 90.3 ± 0.9 (54.7), 265k | 93.9 (67.7), 265k | 85.3 (4.2), 1,593k |
+| MLP | 72.4 ± 1.0 (28.1), 264k | 95.1 (74.3), 266k | 84.5 (2.7), 1,599k |
 | ViT, width 64 | 79.1 (37.6), 335k | 35.4 (2.6), 335k | 52.9 (0.0), 428k |
 | ViT, width 224 (14× the weights) | 93.4 (64.4), 3,753k | 47.5 (5.6), 3,753k | 45.3 (0.2), 4,079k |
 | ViT, width 224, rows 1 ↔ 2 built in | 92.1 (62.1), 3,709k | 44.0 (5.6), 3,709k | 46.0 (0.1), 3,919k |
@@ -296,6 +307,10 @@ not replace them. MLP and object GNN at full data are regularized, mean of 2 see
 | 1000 | 94.1 (62.7) | 93.9 (64.0) | 93.4 (61.5) | 68.7 (21.9) | 48.1 (7.7) | 19.2 (0.2) | 18.6 (0.2) |
 | 3000 | 96.1 (66.0) | 96.8 (68.8) | 95.9 (65.3) | 86.5 (49.8) | 64.5 (19.1) | 42.7 (3.5) | 45.8 (4.5) |
 | 6000 | 97.3 (69.1) | 96.8 (67.9) | 95.0 (62.5) | 90.5 (55.1) | 72.0 (27.5) | 79.1 (37.6) | 93.4 (64.4) |
+| 300, seeds 0–2 | 90.4 ± 0.3 (53.6) | 86.8 ± 1.1 (51.3) | 85.5 ± 1.2 (49.5) | 28.8 ± 0.7 (0.9) | 25.5 ± 0.6 (0.7) | | |
+| 1000, seeds 0–2 | 94.4 ± 0.3 (61.4) | 94.2 ± 0.6 (64.6) | 93.8 ± 0.4 (63.3) | 67.7 ± 1.3 (20.6) | 47.9 ± 0.2 (7.9) | | |
+| 3000, seeds 0–2 | 96.4 ± 0.3 (66.3) | 96.1 ± 0.8 (66.8) | 95.8 ± 0.4 (65.8) | 86.7 ± 0.5 (49.8) | 65.4 ± 1.1 (19.7) | 48.2 ± 5.2 | |
+| 6000, seeds 0–2 | 96.9 ± 0.4 (68.2) | 95.8 ± 1.0 (64.7) | 95.1 ± 0.6 (62.4) | 90.3 ± 0.9 (54.7) | 72.4 ± 1.0 (28.1) | | |
 
 **Transformed puzzles** (seed 0 for MLP and object GNN):
 

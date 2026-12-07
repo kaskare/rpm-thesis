@@ -15,6 +15,8 @@
 # weight decay 0.5, cosine learning rate after 5 warm-up epochs, gradient norm clipped at 1; dropout 0 on
 # I-RAVEN, 0.3 on I-RAVEN-X. Batch 32 on I-RAVEN (up to 292 attribute nodes), 64 on I-RAVEN-X 3x10 (120).
 # Task i: dataset i / 2, architecture i % 2. EPOCHS overrides the default 300.
+# SEED=k (default 0) for further seeds; the run directory ends in _s<k>. The seed runs of 2026-11-30 (plan §4d, item 3):
+#   for S in 1 2; do sbatch -J attr_gnn_s$S --export=ALL,SEED=$S jobs/baselines/submit_attr_gnn.sh; done
 
 DATASETS=(iraven iravenx_n10_m50)
 ARCHS=(attr-abs attr-rel)
@@ -31,5 +33,5 @@ source /mnt/appl/software/Anaconda3/2024.02-1/etc/profile.d/conda.sh
 conda activate nvsa
 cd /home/kassyask/neuro-vector-symbolic-architectures-raven
 nvidia-smi -L
-python core/baselines/train_baseline.py --data "$DATA" --arch "$ARCH" --seed 0 --epochs "${EPOCHS:-300}" --batch "$BATCH" \
+python core/baselines/train_baseline.py --data "$DATA" --arch "$ARCH" --seed "${SEED:-0}" --epochs "${EPOCHS:-300}" --batch "$BATCH" \
     --schedule ${SCHEDULE:-cosine} --warmup 5 --clip 1 --wd 0.5 --dropout "$DROP" --tag "reg_do${DROP}_wd0.5${TAGSUFFIX}"

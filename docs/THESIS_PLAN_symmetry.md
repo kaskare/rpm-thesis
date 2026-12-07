@@ -254,7 +254,7 @@ feedback itself is in `docs/private/` (git-excluded).
 | 1. plus in the main model | The value axis with `plus` used by learned rules (`value_axis.py --learned-plus`, job 11962269) gets 100.0 (100.0) on 3×10, values 0–50, Arithmetic exact 100, one seed. But it is a separate test bed: it is also given features in the shape of the rules (counts per value, distinct values, overlap with the question row), and it is compared only with itself. The main model's Arithmetic exact is 18.6 (one run), 20.7 ± 2.2 over three seeds; with column roles 39.6 ± 1.3. | The main model itself with the value axis and `plus`, without the rule-shaped features, three seeds. |
 | 2. larger values | That value-axis checkpoint, trained on 0–50, was already scored on 0–100: 99.2 (99.0), Arithmetic 100 (`docs/ARITHMETIC.md`, "On 3×10"). The data for 0–100 and 0–1000 exist (`data/iravenx/`). The facet model cannot transfer as it is: it reads a thermometer code with a weight per bit, and the bits above 50 were never trained. | The same test for item 1's model, with predictions written first, and 0–1000 if the grounding fits. |
 | 3. seeds | Three seeds: the facet model on 3×10 (named columns, column roles, row fold), Chapter 6's small-data comparisons, the twins. Two: the MLP and the object GNN at 6000. One: the facet model, GNN A and GNN B on I-RAVEN, the whole learning curve below 6000, the held-out Progression on size, the row swap on 3×10, the ViT. | See item 3. |
-| 4. the MLP | The 87.1% is the "predictive" MLP of Hersche et al. (2023, Learn-VRF; arXiv 2401.16024, Appendix A and B), cited in ARLC's Table 2: one MLP per attribute, on one-hot distributions of panel-level attribute values (PrAE's), three hidden layers of 1024 with layer norm, 300k weights, 50 epochs, and the eight candidates scored by cross-entropy. Per layout 97.6 / 87.1 / 61.8 / 99.4 / 99.4 / 98.7 / 65.6. Ours is one MLP over the flat vector of all panels and objects, generating the answer: 72.7 ± 1.2 on test, per layout (seed 0) 94.4 / 46.4 / 38.8 / 91.2 / 87.1 / 95.3 / 61.6. The gap is almost all in the grids (2×2: 87.1 against 46.4). | One run in their setup, to confirm it is the setup and not tuning. |
+| 4. the MLP | The 87.1% is the "predictive" MLP of Hersche et al. (2023, Learn-VRF; arXiv 2401.16024, Appendix A and B), cited in ARLC's Table 2: one MLP per attribute, on one-hot distributions of panel-level attribute values, three hidden layers of 1024 with layer norm, 50 epochs at learning rate 1e-4 and batch 32, one run; each MLP predicts a distribution over its attribute's values, and the eight candidates are scored against it by cross-entropy. Table 2 gives 300k weights, which does not fit three layers of 1024 (see item 4 below). Per layout 97.6 / 87.1 / 61.8 / 99.4 / 99.4 / 98.7 / 65.6. Ours is one MLP over the flat vector of all panels and objects, generating the answer: 72.7 ± 1.2 on test, per layout (seed 0) 94.4 / 46.4 / 38.8 / 91.2 / 87.1 / 95.3 / 61.6. The gap is almost all in the grids (2×2: 87.1 against 46.4). | Answered in part from existing runs (item 4 below). A run in their setup would settle the size question. |
 | literature | RESULTS §1 lists ARLC, GPT-4, DeepSeek R1 and the 87.1 MLP; Chapter 5 shows only three pixel solvers (SCL, PredRNet, DRNet). ARLC is trained on 2×2 only and given the attribute labels: checked in `REFERENCE_CHECKS.md` §6 and again today in Table 2's caption, which says the same of PrAE. | A full table in the text, with metric and setting. |
 
 ### The experiments, in the supervisor's order
@@ -342,12 +342,140 @@ many run at once. Every new checkpoint gets its one test pass, and the tables sh
 The ViT stays at one seed (no more ViT runs); only if you want it, two more seeds of the ViT at width 224 and 6000
 puzzles, two GPU runs.
 
-**4. The MLP: a different setup, most likely, not under-tuning.** The published MLP has one network per attribute
-on panel-level values, which is the attribute structure of our ladder's third rung, and it picks among the
-candidates. Ours sees one flat vector, the first rung. One check: our MLP rebuilt in their setup as far as the paper
-states it (one MLP per attribute, panel-level values, candidates scored), three seeds, all seven layouts, a few GPU
-hours. If it lands near 87, the text says so in one paragraph, and the MLP becomes an example of the frame: the same
-network, given the attribute structure, gains about 15 points.
+*Submitted 2026-11-30*: 14 facet runs and 38 torch runs, seeds 1 and 2, each with the exact settings of its seed-0 run
+(checked against that run's `best.json`). Each goes into its own `_s1` or `_s2` folder, so no first run can be
+overwritten. Three job scripts gained a seed option for this: `submit_facet_curves.sh` (and `RUN=n6000` for the main run),
+`submit_column_roles.sh` (`RUN=copy` and `copy_content`) and `submit_attr_gnn.sh`; `submit_final.sh` takes `SEED` in
+place of its table's seed.
+
+| runs | seed 1 | seed 2 |
+|---|---|---|
+| facet, I-RAVEN at 6000 (`facet_all_w32-64-128_hidden_sK`) | 12122575 | 12122582 |
+| facet, held-out Progression on size (`facet_cmp_holdPS_sK`) | 12122576 | 12122583 |
+| facet, learning curve at 3000 / 1000 / 300 (`facet_cmp_nN_sK`) | 12122577 / -78 / -79 | 12122584 / -85 / -86 |
+| facet, 3×10 copy links with per-panel / content gates (`facet_iravenx_n10_m50_copy[_content]_sK`) | 12122580 / -81 | 12122587 / -88 |
+| torch learning curve (MLP, object GNN, GNN A, GNN B at 300, 1000, 3000) and GNN B held out (array tasks 0–3, 6–9, 12–15, 40) | 12122589 | 12122591 |
+| GNN A and B, I-RAVEN and 3×10 (`submit_attr_gnn.sh`, tasks 0–3) | 12122590 | 12122592 |
+| object GNN 16× (task 19); MLP and object GNN, regularized, I-RAVEN (tasks 12, 13) | 12122594 | 12122593 (tasks 12, 13, 19) |
+
+Task 2 of 12122589 (GNN A at 300 puzzles, seed 1) failed after 7 h: the home file system was briefly full when it
+saved its checkpoint. Rerun as 12125588. At about 08:51 on 2026-12-01 the disk was full again, for long enough to stop
+even the log writes: GNN A and B on I-RAVEN at seed 1 (12122590 tasks 0 and 1, after 5 h) and GNN B held out at seed 1
+(12122589 task 40, after 6 h) failed with empty `best.json` files. Rerun as 12127557 (tasks 0, 1) and 12127558 (task 40).
+A third time at about 11:27 it stopped GNN A and B at 3000 puzzles, seed 1 (12122589 tasks 14 and 15, after 9 h), and every queued
+task that started in the next few minutes, the reruns included, failed at once because SLURM could not open its log.
+The cause is not known: the file system has 30 TB free and `quota` cannot reach it, but the files belong to the group
+k13136, which about 30 users share, so a group quota is the likely limit. The 21 torch runs left were resubmitted with
+their run directories and logs on `/mnt/personal/kassyask` (`rpm_runs/`, `rpm_logs/`); each run directory under
+`experiments/baselines/runs/` is a symlink there, so every tool finds it as before. The partial directories of the dead
+runs are in `rpm_failed/`. Jobs 12128968 and 12128977 (learning curve, seed 1, tasks 2, 14, 40; 15), 12128969 (seed 2, tasks 8, 9,
+12–15, 40), 12128970 and 12128971 (GNN A and B, seed 1 tasks 0, 1; seed 2 tasks 0–3), 12128972 and 12128973 (final,
+seed 2 tasks 12, 13, 19; seed 1 task 19).
+
+*2026-12-01*: the facet runs at 300, 1000 and 3000 puzzles, held out, and the 3×10 copy links are done and in RESULTS
+(§1, §3, §4, §5, §14, held-out section). The 3×10 copy-link checkpoints had their test pass (job 12125590). The learning
+curve and held-out runs are scored on unseen puzzles, as their seed 0 and Chapter 5.4 are, and the facet curve also end
+to end through the recognizer of the same size (jobs 12125596–99, 12125893–94). The two runs at 6000 puzzles were
+scored end to end on unseen (jobs 12125983, 12125985), reproduced their records, and then had their test pass (jobs
+12127393–94): 96.9 ± 0.4 (68.2 ± 1.1) on unseen, 97.0 ± 0.3 (67.6 ± 1.0) on test, 96.8 ± 0.3 (67.3 ± 1.0) end to end
+on test. Every facet run of item 3 is done; the torch runs are still in the queue. The torch 3×10 runs stay on unseen:
+`test_eval.py` reads I-RAVEN only, and their seed 0 had no test pass either.
+
+*2026-12-02*: 18 of the 23 torch runs are done, none failed again, and they are in RESULTS (§1, the learning curve, the
+held-out section) and SYMMETRY_RESULTS (§7, the held-out rows). Three seeds now: MLP regularized 72.4 ± 1.0 (28.1 ± 2.7)
+and object GNN regularized 90.3 ± 0.9 (54.7 ± 1.6) on I-RAVEN; GNN A 96.6 ± 1.4 (34.5 ± 6.4) and GNN B 86.5 ± 2.3
+(5.6 ± 3.2) on 3×10; the learning curve at 300 and 1000 for every torch model, and at 3000 for all but GNN B; GNN B held
+out 84.7 ± 0.6. Still running: GNN A and B on I-RAVEN, seed 2 (12128971 tasks 0, 1), the object GNN 16×, seeds 1 and 2
+(12128973_19, 12128972_19), and GNN B at 3000, seed 1 (12128977). GNN B's I-RAVEN seed 1 is 94.8 (61.5), two points under
+its seed 0, so the Chapter 5.1 order of facet and GNN B waits on its seed 2. Test pass of the MLP and object GNN seed 2
+and GNN A and B seed 1 (job 12137182, each reproduced its unseen record first): on test over three seeds MLP regularized
+73.0 ± 0.9 (27.8 ± 2.6) and object GNN regularized 90.5 ± 1.0 (54.6 ± 1.6); GNN A seed 1 95.77 (64.26), GNN B seed 1
+94.64 (61.12). In RESULTS §1's test table.
+By 21:00 the last five runs had finished, so every torch run of item 3 is done. Over three seeds on unseen: GNN B 95.8 ± 1.0
+(64.7 ± 3.2) and GNN A 95.1 ± 0.6 (62.4 ± 1.5) on I-RAVEN, the object GNN 16× 92.5 ± 2.0 (62.4 ± 2.7), GNN B at 3000
+96.1 ± 0.8 (66.8 ± 1.8); the facet model leads GNN B by 1.1 matched and 3.5 exact (seed 0 alone: 0.5 and 1.2). GNN B
+loses 2.7 ± 2.4 held out against 3000 puzzles, the facet model 0.5 ± 1.5. Still to come: the test pass of GNN A and B
+seed 2 and the object GNN 16× seeds 1 and 2 (job 12140724), and GNN B's 6000 runs scored per rule for the held-out
+table (job 12140725). Both done at 22:55, every checkpoint reproduced first: on test over three seeds GNN B 95.8 ± 1.1
+(64.5 ± 3.4), GNN A 95.2 ± 0.6 (62.5 ± 1.7), object GNN 16× 92.3 ± 1.8 (62.2 ± 2.7), so the facet model leads GNN B on
+test by 1.2 matched and 3.1 exact. Held out against 6000 puzzles GNN B loses 1.6 ± 2.6, the facet model 2.1 ± 1.5.
+**Item 3 is complete**: no cell of RESULTS or SYMMETRY_RESULTS is pending. The thesis chapters (5.1, 5.4, the held-out
+section, the copy-link exact numbers) still quote seed 0.
+
+Expected times, from the seed-0 runs: facet 2–4 h at 300 and 1000, about 9 h at 3000 and held out, about 12 h at 6000.
+Every new checkpoint then gets its one test pass. The end-to-end columns (Chapter 5.1 and 5.4) can be scored on the
+new facet checkpoints through the existing recognizers.
+
+**4. The MLP: partly size, partly the attribute structure (answered in part from existing runs, 2026-12-03).** The
+feedback asked whether the gap is a different setup or an under-tuned MLP. It is some of both, and the runs of notes
+§23.4 and RESULTS §4 already show most of it. The paper was read again for this (arXiv 2401.16024v1, Table 2,
+Appendices A and B).
+- *Size.* Our MLP was sized to the facet model's weights (264k) on purpose. Regularized, on unseen I-RAVEN puzzles, it
+  reaches 72.0 (27.5) at 1× (two seeds), 79.4 (40.4) at 4× and 81.2 (46.1) at 16× (one seed each). So about 9 of the 15
+  points between 72.0 and 87.1 come with weights alone. How large the published MLP is remains unclear: Table 2 gives
+  300k weights, but Appendices A and B give three hidden layers of 1024 per attribute, and the two 1024 × 1024 matrices
+  alone are 2.1M for each attribute. The paper does not say how it counted.
+- *Attribute structure.* By layout, our 16× MLP is within 3.3 points of theirs on the four single-object layouts
+  (97.5 / 96.1 / 97.9 / 99.3 against 97.6 / 99.4 / 99.4 / 98.7) and 9.1 above on O-IG (74.7 against 65.6). The rest,
+  about 6 points of the average, is in the two grids: 57.8 against 87.1 on 2×2 and 45.2 against 61.8 on 3×3. There
+  ours must follow each object slot through one flat vector, while each of theirs gets its attribute's value per
+  panel: the attribute structure of the ladder's third rung, against our MLP's first.
+- *Not the output.* Both predict the answer and pick the candidate closest to the prediction: theirs by cross-entropy
+  per attribute, averaged over the attributes; ours by the nearest values (matched).
+- *Their setup, rerun (2026-12-03, asked for at the meeting so the two MLPs line up in the text).*
+  `core/baselines/learnvrf_mlp.py`, `jobs/baselines/submit_learnvrf_mlp.sh`, job 12145072, three seeds. What the paper
+  states is followed as written: one MLP per attribute, 3 × 1024 with layer norm, lr 1e-4, batch 32, 50 epochs, the
+  lowest validation loss, cross-entropy against each candidate averaged over the attributes. What it leaves open
+  (its code link is dead) is filled as follows. Input: the eight context panels' PMFs. A panel's PMF: the histogram of
+  its objects' values; in I-RAVEN a component's objects differ only under Constant, where RAVEN draws each object's
+  value at random, so elsewhere it is one-hot. Number: one-hot count. Position: one-hot over the occupied set (PrAE's
+  representation, 512 classes in 3×3). One MLP per layout, component and attribute; ReLU, Adam, no weight decay.
+  Our splits (train 6000 per layout, selection val 0–299, unseen val 300–1299), the test split once.
+  **Result:** 94.7 ± 0.1 unseen and 94.6 ± 0.1 on test (three seeds; per seed unseen 94.64 / 94.69 / 94.83, test
+  94.79 / 94.64 / 94.50), with 89.5M weights in 39 MLPs. By layout (unseen): 96.7 / 94.9 / 82.6 / 97.9 / 96.6 / 97.8 /
+  96.4, against the published 97.6 / 87.1 / 61.8 / 99.4 / 99.4 / 98.7 / 65.6. So the rebuild does not reproduce 87.1;
+  it overshoots it by 7.6 points, all in the grids and O-IG (+7.8, +20.8, +30.8), while the single-object layouts are
+  0.9 to 2.8 points below theirs. The paper's unstated choices (how grid panels and position enter) must differ from
+  ours; which ones cannot be told without their code. Most MLPs keep an early epoch (3 to 7; size up to 45), as
+  expected of 2M weights on 6000 puzzles. Reading: the setup, not the learner, closes the gap. Given each attribute
+  per panel and per component, an MLP comes within 2.3 points of the facet model (96.9 ± 0.4 unseen, 97.0 ± 0.3
+  test), which stays ahead on 3×3 (88.3 against 82.6) and the single-object layouts, with 1/336 of the weights. The
+  decomposition into components and attributes is itself a choice of what to name, made here by hand outside the
+  model.
+
+**5. Small to large by recursion (asked for at the meeting of 2026-12-03 as optional; first run 2026-12-06).** Train on
+short rows, score on longer ones with no further training. `core/pynl/row_recursion.py`, `jobs/pynl/submit_row_recursion.sh`,
+job 12156002, RESULTS §16. A new small template (37 weights), because the facet models name column roles and average
+over the middle columns, and fail on other lengths (RESULTS §2). Every row-level computation is one rule applied along
+`next` with the same learned weights at each step: a step chain (Constant, Progression), a running sum each way
+(Arithmetic) and a value set (Distribute). The question row's last panel is called `q` at every length, so nothing
+names n. Trained on rows of 3 (values 0–50, new data from IBM's generator), scored on rows of 3, 4, 5, 10 and 20.
+- Constant, Progression and Distribute: 100 at every length, every seed. The traced step recursion sits on its fixed
+  point after one step (the same value at every panel), so repeating it changes nothing.
+- Arithmetic: seed 1 is 100 at every length; seeds 0 and 2 fall on long rows (rows of 20: 28.0 and 20.9). The sum chain
+  itself still reaches the answer with a stable value. What fails is the Distribute evidence: long Arithmetic rows in
+  I-RAVEN-X are mostly zeros (the operands of a sum below 50 spread over 19 columns), so most of their values are
+  also in row 1 (measured: 7% on rows of 3, 79% on rows of 20, against 100% for Distribute), the share that signals
+  Distribute is high, and row 1's values win. That is a change in the data with
+  length, not in the recursion, and rows of 3 do not tell the weights how much to trust that share (seed 1 learned
+  to trust it less).
+- Not done: a Distribute signal that is not fooled by repeated values (the share of equal neighbours, say). It would be a
+  change made after seeing the transfer data, so it would have to be reported as a second version.
+- *2026-12-06, later.* Decided: the length models take no average and no pooling of any kind. Row recursion v2
+  (`core/pynl/row_recursion_v2.py`, job 12156366, three seeds) does everything along `next`: the row's values as a
+  walk, the Distribute evidence as an all-or-nothing walk (every value in row 1, none repeated), the two complete rows
+  named. It is scored on rows of 3, 4, 5, 7, 10, 15 and 20 at 0–50 (7 and 15 new, never used for the diagnosis) and
+  on 0–100 and 0–1000, so it is also the test of one model for both kinds of transfer. Reported apart from v1.
+- *Pruned 2026-12-06* (notes of that day, "Pruning the week"; `archive/pruned_2026-12-06/`): the facet model with a
+  learned vector per value, facet digits v1, and the scoring of the pooled no-column-average facet model on larger
+  values. The no-column-average facet model's own length run (job 12156191) finishes as a comparison only.
+- *Result 2026-12-06.* v2 gets 100 on every rule, every file and every seed: rows of 3 to 20 at 0–50, and values up to
+  1000 (RESULTS §16). The rules are written in and only their weighting is learned, so in the thesis it goes with the
+  value axis as a demonstration that structure carries the transfer. The no-column-average facet model fits rows of 3
+  only (55–63 matched on longer rows, Arithmetic 0–28). Item 5 is done.
+- *Result 2026-12-07.* The learned versions on the facet kernel: v3 (learned checks with first/last flags) 56.4 matched
+  on rows of 20, v4 (the same check at every position, an end check, checks that can be exactly 1) 88.1, three seeds,
+  no pooling. Decided: stop at v4. Its remaining decay (one rule per seed) is reported, not chased.
 
 ### Only if time is left
 - Number and Position by the same recipe: slot atoms with a cyclic `next` over the slots, `plus` on the counts.

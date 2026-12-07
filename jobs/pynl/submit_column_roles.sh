@@ -27,6 +27,9 @@
 # (facet_iravenx_n10_m50); it needs SEED, so that it never overwrites that run. The seed runs of 2026-11-22
 # (Chapter 6's full-data rows; column roles at 6000 is irx_base_6000 in submit_symmetry_ablation.sh):
 #   for S in 1 2; do for r in named fold; do sbatch -J ${r}_s$S --export=ALL,RUN=$r,SEED=$S jobs/pynl/submit_column_roles.sh; done; done
+# RUN=copy / copy_content: named columns with copy links, per-panel or content gates (facet_iravenx_n10_m50_copy,
+# _copy_content); they need SEED. The seed runs of 2026-11-30 (plan §4d, item 3):
+#   for S in 1 2; do for r in copy copy_content; do sbatch -J ${r}_s$S --export=ALL,RUN=$r,SEED=$S jobs/pynl/submit_column_roles.sh; done; done
 
 export JAVA_HOME=/mnt/appl/software/Java/21.0.8
 export PATH="${JAVA_HOME}/bin:${PATH}"
@@ -43,6 +46,10 @@ COMMON="--template facet --lr 3e-4 --n 6000 --n-sel 300 --n-val 1000 --n-train-e
 case "${RUN}" in
   named)        ARGS="--widths 32,64,128 --jvm-gb 64"; EVAL_GB=64
                 [ -n "${SEED}" ] || { echo "RUN=named needs SEED (facet_iravenx_n10_m50 is the first run)"; exit 1; } ;;
+  copy|copy_content)
+                ARGS="--widths 32,64,128 --jvm-gb 64 --copy-links"; EVAL_GB=64
+                [ "${RUN}" = copy_content ] && ARGS="${ARGS} --copy-gates content"
+                [ -n "${SEED}" ] || { echo "RUN=${RUN} needs SEED (facet_iravenx_n10_m50_${RUN} is the first run)"; exit 1; } ;;
   plain)        ARGS="--columns roles --widths 32,64,128 --jvm-gb 64"; EVAL_GB=64 ;;
   content)      ARGS="--columns roles --widths 32,64,128 --jvm-gb 64 --copy-links --copy-gates content"; EVAL_GB=64 ;;
   wide)         ARGS="--columns roles --widths 64,144,288 --jvm-gb 120"; EVAL_GB=120 ;;
@@ -56,6 +63,7 @@ esac
 case "${RUN}" in
   *_mixed) SAVE=experiments/facet_iravenx_n5-10_m50_${RUN%_mixed} ;;
   named) SAVE=experiments/facet_iravenx_n10_m50 ;;
+  copy*) SAVE=experiments/facet_iravenx_n10_m50_${RUN} ;;
   fold*) SAVE=experiments/facet_iravenx_n10_m50_${RUN} ;;
   *)     SAVE=experiments/facet_iravenx_n10_m50_roles$( [ "${RUN}" = plain ] || echo "_${RUN}" ) ;;
 esac

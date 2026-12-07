@@ -15,6 +15,11 @@
 #   sbatch --mem=250G -J n3000 --export=ALL,RUN=n3000 jobs/pynl/submit_facet_curves.sh
 #   sbatch --mem=340G -J noUD --export=ALL,RUN=noUD jobs/pynl/submit_facet_curves.sh
 #   sbatch --mem=340G -J holdPS --export=ALL,RUN=holdPS jobs/pynl/submit_facet_curves.sh
+# SEED=k seeds the initial weights and the sample order (unset: a fresh random seed); the run directory gets _s<k>, so
+# the first runs, which had no seed, are never overwritten. RUN=n6000 is the main run at 6000 puzzles per layout
+# (facet_all_w32-64-128_hidden, 80 epochs) and needs SEED. The seed runs of 2026-11-30 (plan §4d, item 3):
+#   for S in 1 2; do sbatch --mem=360G -J n6000_s$S --export=ALL,RUN=n6000,SEED=$S jobs/pynl/submit_facet_curves.sh; done
+#   (and n300, n1000, n3000, holdPS with the memory above)
 
 export JAVA_HOME=/mnt/appl/software/Java/21.0.8
 export PATH="${JAVA_HOME}/bin:${PATH}"
@@ -33,10 +38,13 @@ case "${RUN}" in
   n3000)  ARGS="--n 3000 --train-epochs 80 --eval-every 5 --constellation all"; JVM=200 ;;
   noUD)   ARGS="--n 6000 --train-epochs 60 --eval-every 5 --constellation ${NOUD}"; JVM=280; EVAL="--transform none --layouts ${UD}" ;;
   holdPS) ARGS="--n 6000 --train-epochs 60 --eval-every 5 --constellation all --hold-pair Progression:Size"; JVM=280 ;;
-  *) echo "set RUN to n300, n1000, n3000, noUD or holdPS"; exit 1 ;;
+  n6000)  ARGS="--n 6000 --train-epochs 80 --eval-every 5 --constellation all"; JVM=300
+          [ -n "${SEED}" ] || { echo "RUN=n6000 needs SEED (facet_all_w32-64-128_hidden is the first run)"; exit 1; } ;;
+  *) echo "set RUN to n300, n1000, n3000, n6000, noUD or holdPS"; exit 1 ;;
 esac
-SAVE=experiments/facet_cmp_${RUN}
+if [ "${RUN}" = n6000 ]; then SAVE=experiments/facet_all_w32-64-128_hidden; else SAVE=experiments/facet_cmp_${RUN}; fi
+SAVE=${SAVE}${SEED:+_s${SEED}}
 
-echo "node $(hostname), run ${RUN}, saving to ${SAVE}"
-python3 -u core/pynl/bench_hub_grounding.py ${COMMON} ${ARGS} --jvm-gb ${JVM} --save-dir ${SAVE}
+echo "node $(hostname), run ${RUN}, seed ${SEED:-none}, saving to ${SAVE}"
+python3 -u core/pynl/bench_hub_grounding.py ${COMMON} ${ARGS} --jvm-gb ${JVM} ${SEED:+--seed ${SEED}} --save-dir ${SAVE}
 python3 -u core/pynl/facet_rule_eval.py ${SAVE} ${EVAL} --jvm-gb ${JVM} 2>&1 | grep -v "^WARNING\|SLF4J"

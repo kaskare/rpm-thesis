@@ -1,6 +1,8 @@
 # Results tables
 
-Every result that still holds, in one place (last updated 2026-11-29: the facet model with values as constants, with and
+Every result that still holds, in one place (last updated 2026-12-06: small to large by recursion, §16, with row recursion v2 and the no-average facet comparison; 2026-12-03:
+the MLP in Learn-VRF's setup, §1 and §4; 2026-12-02: three seeds of the main tables, plan §4d item 3,
+§1, §3, §4, §5, §14, the learning curves, the held-out pair and the test pass of every new main-table checkpoint; 2026-11-29: the facet model with values as constants, with and
 without `plus`, also scored on values 0–100 and 0–1000, §1, §5, §9 and §15; 2026-11-25: the 8 torch runs with the schedule bug, rerun with the fix, §1, §3 and §7; 2026-11-24: the
 black-box reasoner on the recognizer's labels, §8; 2026-11-23: the test pass of
 Chapters 5–7, §14, and the end-to-end learning curve, §8). How each was obtained: the lab notes
@@ -24,19 +26,19 @@ Chapters 5–7, §14, and the end-to-end learning curve, §8). How each was obta
 - **Inputs:** ground-truth attributes; "end to end" means through the ResNet-18 frontend, except the
   black-box ViT rows, which read the eight context panels themselves (their target is still the facet code,
   and the candidates are still compared through their XML labels).
-- **Pending results:** marked *running*.
+- **Pending results:** marked *running* (training) or *queued* (scoring a finished run).
 
 ## 1. Main table
 
 | model | weights | I-RAVEN | I-RAVEN-X 3×3, 0–10 | 3×10, 0–50 | 3×10, 0–100 | 3×10, 0–1000 |
 |---|---|---|---|---|---|---|
 | **Facet model (PyNeuraLogic)** | | | | | | |
-| facet, named columns, 60–80 epochs | 267k / 267k / 1,411k / 1,425k / 1,685k | 97.3 (69.1) | **99.2** (97.0) | 85.4 (15.0) | 84.9 (6.4) | 81.2 (0.0) |
-| facet, named columns, **end to end** through the ViT slot recognizer (same checkpoint; hard mapping, candidates perceived; job 12028100) | 267k + 326k recognizer | 97.1 (68.8) | – | – | – | – |
-| the same checkpoint on the **test split**, scored once (2026-11-14, job 12031767): labels / end to end | 267k / + 326k | **97.19** (68.35) *test* / **97.03** (68.09) *test* | – | – | – | – |
+| facet, named columns, 60–80 epochs | 267k / 267k / 1,411k / 1,425k / 1,685k | 97.3 (69.1); 3 seeds 96.9 ± 0.4 (68.2 ± 1.1) | **99.2** (97.0) | 85.4 (15.0) | 84.9 (6.4) | 81.2 (0.0) |
+| facet, named columns, **end to end** through the ViT slot recognizer (same checkpoint; hard mapping, candidates perceived; job 12028100) | 267k + 326k recognizer | 97.1 (68.8); 3 seeds 96.7 ± 0.4 (67.8 ± 1.1) | – | – | – | – |
+| the same checkpoint on the **test split**, scored once (2026-11-14, job 12031767): labels / end to end | 267k / + 326k | **97.19** (68.35) *test* / **97.03** (68.09) *test*; 3 seeds (seeds 1–2: jobs 12127393–94) 97.0 ± 0.3 (67.6 ± 1.0) / 96.8 ± 0.3 (67.3 ± 1.0) *test* | – | – | – | – |
 | facet, 150 epochs | 267k / 1,411k / 1,425k / 1,685k | 97.4 (69.3) | – | 89.1 (23.8) | 86.3 (6.5) | 85.4 (0.1) |
-| + copy links, per-panel gates (I-RAVEN: job 11932362, epoch 60) | 277k / 277k / 1,598k / 1,799k / 5,426k | **98.2** (**72.1**) | 99.8 (99.3) | 97.8 (60.6) | **96.2** (30.8) | **94.3** (15.0) |
-| + copy links, content gates (I-RAVEN: job 11932572, epoch 40) | 272k / 272k / 1,436k | 97.4 (68.7) | 99.8 (98.5) | 94.9 (52.3) | – | – |
+| + copy links, per-panel gates (I-RAVEN: job 11932362, epoch 60) | 277k / 277k / 1,598k / 1,799k / 5,426k | **98.2** (**72.1**) | 99.8 (99.3) | 97.8 (60.6); 3 seeds 97.7 ± 0.6 (56.2 ± 4.9), test 96.7 ± 0.5 (56.4 ± 5.8) | **96.2** (30.8) | **94.3** (15.0) |
+| + copy links, content gates (I-RAVEN: job 11932572, epoch 40) | 272k / 272k / 1,436k | 97.4 (68.7) | 99.8 (98.5) | 94.9 (52.3); 3 seeds 93.7 ± 1.3 (44.1 ± 7.3), test 93.7 ± 1.9 (44.1 ± 6.5) | – | – |
 | + copy links, shuffled control | 1,598k | – | – | 87.3 (21.5, old exact scorer) | – | – |
 | column roles | 288k | (= named at 3 columns) | – | 94.1 (29.2) | – | – |
 | column roles + content gates | 314k | – | – | 96.3 (43.7) | – | – |
@@ -68,11 +70,12 @@ Chapters 5–7, §14, and the end-to-end learning curve, §8). How each was obta
 | **Torch baselines** (same task and metrics, §23) | | | | | | |
 | MLP, facet's weights | 264k / 267k / 1,597k / 1,802k / 5,383k | 60.6 ± 0.8 (17.1) | 92.8 ± 0.2 (64.8) | 83.5 ± 0.4 (3.9) | 80.0 ± 2.3 (0.5) | 74.3 ± 3.2 (0.0) |
 | all-to-all object GNN, facet's weights | 265k / 265k / 1,593k / 1,798k / 5,430k | 87.2 ± 1.1 (51.5) | 92.0 ± 0.4 (58.5) | 71.6 ± 0.1 (1.2) | 64.7 ± 5.4 (0.0) | 54.1 ± 3.1 (0.0) |
-| MLP, regularized | 264k / 266k / 1,599k / 1,803k / 5,384k | 72.0 ± 1.1 (27.5) | 95.1 ± 0.4 (74.3) | 84.5 ± 0.1 (2.7) | 76.3 ± 1.4 (0.1) | 73.8 ± 0.2 (0.0) |
-| object GNN, regularized | 265k / 265k / 1,593k / 1,798k / 5,430k | 90.5 ± 1.2 (55.1) | 93.9 ± 0.2 (67.7) | 85.3 ± 1.9 (4.2) | 76.8 ± 2.1 (0.2) | 55.1 ± 1.0 (0.0) |
-| strongest object-level baseline, picked on selection | 4,258k / 267k / 25,556k / 1,802k / 5,383k | 93.8 (63.7) GNN 16× reg. | 92.8 (64.8) MLP | 86.4 (2.1) MLP 16× | 80.0 (0.5) MLP | 74.3 (0.0) MLP |
-| attribute GNN A, absolute labels | 266k / 1,596k | 95.0 (62.5) | – | 95.0 (27.7) | – | – |
-| attribute GNN B, relative labels (symmetric) | 267k / 1,599k | 96.8 (67.9) | – | 85.8 (3.5) | – | – |
+| MLP, regularized | 264k / 266k / 1,599k / 1,803k / 5,384k | 72.4 ± 1.0 (28.1 ± 2.7), 3 seeds | 95.1 ± 0.4 (74.3) | 84.5 ± 0.1 (2.7) | 76.3 ± 1.4 (0.1) | 73.8 ± 0.2 (0.0) |
+| MLP in Learn-VRF's setup: per layout, component and attribute, on panel-level PMFs, picks a candidate (job 12145072; plan §4d item 4) | 89,476k | 94.7 ± 0.1, 3 seeds; *test* 94.6 ± 0.1 | – | – | – | – |
+| object GNN, regularized | 265k / 265k / 1,593k / 1,798k / 5,430k | 90.3 ± 0.9 (54.7 ± 1.6), 3 seeds | 93.9 ± 0.2 (67.7) | 85.3 ± 1.9 (4.2) | 76.8 ± 2.1 (0.2) | 55.1 ± 1.0 (0.0) |
+| strongest object-level baseline, picked on selection | 4,258k / 267k / 25,556k / 1,802k / 5,383k | 93.8 (63.7) GNN 16× reg.; 3 seeds 92.5 ± 2.0 (62.4 ± 2.7) | 92.8 (64.8) MLP | 86.4 (2.1) MLP 16× | 80.0 (0.5) MLP | 74.3 (0.0) MLP |
+| attribute GNN A, absolute labels | 266k / 1,596k | 95.0 (62.5); 3 seeds 95.1 ± 0.6 (62.4 ± 1.5) | – | 95.0 (27.7); 3 seeds 96.6 ± 1.4 (34.5 ± 6.4) | – | – |
+| attribute GNN B, relative labels (symmetric) | 267k / 1,599k | 96.8 (67.9); 3 seeds 95.8 ± 1.0 (64.7 ± 3.2) | – | 85.8 (3.5); 3 seeds 86.5 ± 2.3 (5.6 ± 3.2) | – | – |
 | **Black-box vision, end to end** (reads the images; same task and metrics) | | | | | | |
 | ViT over the matrix as one image, width 64 (job 11931310) | 335k / 335k / 428k | 79.1 (37.6) | 35.4 (2.6) | 52.9 (0.0) | – | – |
 | ViT, width 224 (job 11931310) | 3,753k / 3,753k / 4,079k | 93.4 (64.4) | 47.5 (5.6) | 45.3 (0.2) | – | – |
@@ -144,13 +147,21 @@ Matched (exact); layouts are matched on test.
 | facet, end to end (ViT slot recognizer) | 267k + 326k | 97.13 (68.79) | **97.03** (68.09) | 99.6 | 95.0 | 89.1 | 99.8 | 99.7 | 99.8 | 96.4 |
 | attribute GNN B (symmetric) | 267k | 96.76 (67.94) | **96.79** (67.84) | 99.8 | 95.2 | 85.5 | 100.0 | 99.9 | 99.7 | 97.5 |
 | attribute GNN A | 266k | 95.03 (62.53) | **95.09** (62.51) | 99.9 | 89.5 | 84.4 | 100.0 | 99.9 | 100.0 | 92.0 |
+| attribute GNN B, seed 1 | 267k | 94.76 (61.46) | 94.64 (61.12) | 99.9 | 88.3 | 83.3 | 99.9 | 100.0 | 99.9 | 91.2 |
+| attribute GNN A, seed 1 | 266k | 95.73 (63.91) | 95.77 (64.26) | 99.9 | 91.4 | 84.8 | 100.0 | 99.9 | 99.8 | 94.5 |
+| attribute GNN B, seed 2 | 267k | 95.94 (64.81) | 96.01 (64.62) | 99.8 | 93.2 | 83.8 | 99.7 | 99.7 | 99.7 | 96.2 |
+| attribute GNN A, seed 2 | 266k | 94.54 (60.87) | 94.65 (60.83) | 99.8 | 88.5 | 82.7 | 100.0 | 99.8 | 99.8 | 92.0 |
 | object GNN, regularized, 16× | 4,258k | 93.79 (63.66) | **93.44** (63.66) | 99.8 | 88.2 | 74.5 | 99.8 | 99.8 | 99.8 | 92.2 |
+| object GNN, regularized, 16×, seed 1 | 4,258k | 90.26 (59.30) | 90.21 (59.10) | 99.7 | 79.2 | 69.7 | 99.6 | 99.7 | 99.7 | 84.0 |
+| object GNN, regularized, 16×, seed 2 | 4,258k | 93.47 (64.13) | 93.23 (63.85) | 99.7 | 86.8 | 74.7 | 99.8 | 99.7 | 99.8 | 92.0 |
 | object GNN, regularized, seed 0 | 265k | 91.31 (56.51) | 91.71 (56.43) | 99.2 | 82.1 | 73.0 | 99.3 | 98.9 | 99.7 | 89.8 |
 | object GNN, regularized, seed 1 | 265k | 89.66 (53.71) | 89.98 (53.84) | 99.4 | 80.4 | 71.8 | 99.0 | 98.7 | 99.5 | 81.0 |
+| object GNN, regularized, seed 2 | 265k | 89.81 (53.81) | 89.84 (53.41) | 99.5 | 78.3 | 69.8 | 99.2 | 98.8 | 99.0 | 84.3 |
 | object GNN, facet's weights, seed 0 | 265k | 88.00 (54.94) | 88.52 (55.04) | 99.0 | 73.8 | 66.8 | 99.3 | 99.2 | 99.7 | 81.8 |
 | object GNN, facet's weights, seed 1 | 265k | 86.47 (48.07) | 86.98 (49.05) | 98.4 | 71.8 | 63.2 | 97.6 | 97.3 | 99.0 | 81.5 |
 | MLP, regularized, seed 0 | 264k | 72.81 (29.94) | 73.55 (29.59) | 94.4 | 46.4 | 38.8 | 91.2 | 87.1 | 95.3 | 61.6 |
 | MLP, regularized, seed 1 | 264k | 71.29 (25.07) | 71.89 (24.81) | 91.0 | 46.9 | 37.4 | 84.7 | 84.3 | 95.0 | 64.0 |
+| MLP, regularized, seed 2 | 264k | 73.04 (29.36) | 73.47 (28.95) | 95.0 | 45.0 | 37.5 | 90.0 | 87.5 | 94.8 | 64.7 |
 | MLP, facet's weights, seed 0 | 264k | 60.06 (16.37) | 60.72 (16.63) | 89.3 | 33.3 | 25.6 | 72.9 | 63.1 | 89.5 | 51.3 |
 | MLP, facet's weights, seed 1 | 264k | 61.17 (17.91) | 60.90 (17.50) | 85.5 | 29.0 | 24.6 | 72.2 | 73.5 | 91.9 | 49.6 |
 | ViT, width 224, end to end | 3,753k | 93.40 (64.39) | **93.10** (64.36) | 99.1 | 92.8 | 80.5 | 99.8 | 99.6 | 99.8 | 80.0 |
@@ -159,7 +170,13 @@ Matched (exact); layouts are matched on test.
 | ViT, rows 1 ↔ 2 built in, width 64 | 323k | 89.43 (55.30) | 89.79 (54.52) | 98.7 | 79.7 | 71.3 | 99.2 | 99.0 | 99.0 | 81.6 |
 
 - Means of the two seeds on test: object GNN regularized 90.8 ± 1.2 (55.1), with the facet's weights 87.75 ± 1.1 (52.0);
-  MLP regularized 72.7 ± 1.2 (27.2), with the facet's weights 60.8 ± 0.1 (17.1).
+  MLP regularized 72.7 ± 1.2 (27.2), with the facet's weights 60.8 ± 0.1 (17.1). Three seeds (2026-12-02, job
+  12137182, plan §4d item 3): object GNN regularized 90.5 ± 1.0 (54.6 ± 1.6), MLP regularized 73.0 ± 0.9 (27.8 ± 2.6).
+- Seed 1 of the attribute GNNs (job 12137182): GNN A 95.77 (64.26), GNN B 94.64 (61.12) on test, so GNN B's seed 1 sits
+  2.2 points under its seed 0 and 1.1 under GNN A's seed 1. Seeds 2 and the object GNN 16× seeds 1 and 2: job 12140724.
+- Three seeds on test: GNN B 95.8 ± 1.1 (64.5 ± 3.4), GNN A 95.2 ± 0.6 (62.5 ± 1.7), object GNN 16× 92.3 ± 1.8
+  (62.2 ± 2.7). The facet model over three seeds is 97.0 ± 0.3 (67.6 ± 1.0) on test (§1), 1.2 points matched and 3.1
+  exact above GNN B, where seed 0 alone gave 0.4 matched.
 - **Test and validation agree.** No checkpoint moves by more than 0.8 points matched, and the order of the models is the same
   on both splits. The facet model keeps its lead over GNN B (97.19 against 96.79, 0.4 points, one seed each) and over the
   ViT end to end (97.03 against 93.10, with 592k weights against 3,753k).
@@ -246,8 +263,8 @@ Each transformation is either a symmetry of the data or one under which the answ
 | ViT, rows 1 ↔ 2 built in, width 224 | 44.0 | identical | – | – | – |
 | **I-RAVEN-X 3×10, values 0–50** | | | | | |
 | facet, named columns | 85.4 | 85.4 (identical) | 70.2 | identical (built in) | – |
-| + copy links, per-panel gates | 97.8 | ≈60.0 (puzzles with Distribute 98.3 → 39.5) | – | – | – |
-| + copy links, content gates | 94.9 | 94.9 (identical) | 74.9 | – | – |
+| + copy links, per-panel gates | 97.8; 3 seeds 97.7 ± 0.6 | ≈60.0 (puzzles with Distribute 98.3 → 39.5); seeds 1 / 2: 58.8 / 59.9, Distribute exact 1.2 / 1.0 | seeds 1 / 2: 83.8 / 84.0 | – | – |
+| + copy links, content gates | 94.9; 3 seeds 93.7 ± 1.3 | identical | 74.9; 3 seeds 75.6 ± 1.7 | – | – |
 | column roles (± content gates) | 94.1 / 96.3 | identical | identical | identical | – |
 | column roles, wide (± content gates) | 94.9 / 93.1 | identical | identical | – | – |
 | row fold (± content gates) | 92.2 / 93.7 | identical | 91.7 / 93.1 | – | – |
@@ -287,6 +304,7 @@ layout, matched (exact); reference solvers on ground-truth attributes, 2000 val 
 | model | center | 2×2 | 3×3 | L-R | U-D | in-out | in-out grid |
 |---|---|---|---|---|---|---|---|
 | facet | 99.3 | 95.5 | 89.8 | 99.5 | 99.7 | 99.6 | 97.8 |
+| facet, 3 seeds (2026-12-01; epochs 55, 65, 25) | 99.3 ± 0.2 | 94.5 ± 1.0 | 88.3 ± 1.3 | 99.7 ± 0.2 | 99.5 ± 0.2 | 99.5 ± 0.2 | 97.4 ± 0.4 |
 | row fold (job 11921354, epoch 40) | 98.6 | 93.9 | 86.2 | 98.6 | 98.2 | 99.0 | 96.0 |
 | + copy links, per-panel gates (job 11932362, epoch 60) | 99.6 | 96.8 | 93.3 | 99.9 | 100.0 | 99.5 | 98.0 |
 | + copy links, content gates (job 11932572, epoch 40) | 99.6 | 95.6 | 89.2 | 99.8 | 99.8 | 100.0 | 97.9 |
@@ -298,6 +316,8 @@ layout, matched (exact); reference solvers on ground-truth attributes, 2000 val 
 | object GNN, facet's weights (seed 0) | 98.7 | 73.3 | 64.6 | 99.0 | 98.7 | 99.7 | 82.0 |
 | MLP, regularized, 16× | 97.5 | 57.8 | 45.2 | 96.1 | 97.9 | 99.3 | 74.7 |
 | MLP, regularized (2 seeds) | 93.2 | 46.8 | 37.6 | 85.0 | 84.9 | 95.0 | 61.8 |
+| MLP in Learn-VRF's setup, 3 seeds (job 12145072; plan §4d item 4) | 96.7 | 94.9 | 82.6 | 97.9 | 96.6 | 97.8 | 96.4 |
+| MLP as published (Learn-VRF, Table 2) | 97.6 | 87.1 | 61.8 | 99.4 | 99.4 | 98.7 | 65.6 |
 | MLP, facet's weights (seed 0) | 87.8 | 32.7 | 20.3 | 74.0 | 63.0 | 90.5 | 52.1 |
 | ViT, width 224, reads the images (job 11931310, epoch 271) | 99.4 | 93.0 | 81.8 | 99.6 | 99.3 | 99.6 | 81.1 |
 | ViT, width 64, reads the images (job 11931310, epoch 264) | 89.8 | 56.2 | 57.9 | 96.7 | 95.1 | 90.0 | 67.9 |
@@ -405,12 +425,24 @@ Every run takes the same number of updates: epochs scale with 6000/n. At 6000, M
 | 300 | 90.0 (53.3) | 87.0 (53.0) | 86.1 (50.8) | 29.6 (1.1) | 24.9 (0.5) | 15.1 (0.1) | 15.6 (0.2) | 16.0 (0.1) | 14.6 (0.1) |
 | 1000 | 94.1 (62.7) | 93.9 (64.0) | 93.4 (61.5) | 68.7 (21.9) | 48.1 (7.7) | 19.2 (0.2) | 18.6 (0.2) | 24.3 (0.4) | 23.8 (0.5) |
 | 3000 | 96.1 (66.0) | 96.8 (68.8) | 95.9 (65.3) | 86.5 (49.8) | 64.5 (19.1) | 42.7 (3.5) | 45.8 (4.5) | 70.7 (24.2) | 62.0 (13.3) |
-| 3000, seeds 0–2 | | | | | | 48.2 ± 5.2 | | 68.2 ± 5.7 | |
+| 300, seeds 0–2 | 90.4 ± 0.3 (53.6 ± 0.5) | 86.8 ± 1.1 (51.3 ± 2.2) | 85.5 ± 1.2 (49.5 ± 1.8) | 28.8 ± 0.7 (0.9 ± 0.2) | 25.5 ± 0.6 (0.7 ± 0.2) | | | | |
+| 1000, seeds 0–2 | 94.4 ± 0.3 (61.4 ± 1.2) | 94.2 ± 0.6 (64.6 ± 1.5) | 93.8 ± 0.4 (63.3 ± 1.6) | 67.7 ± 1.3 (20.6 ± 2.8) | 47.9 ± 0.2 (7.9 ± 0.5) | | | | |
+| 3000, seeds 0–2 | 96.4 ± 0.3 (66.3 ± 0.4) | 96.1 ± 0.8 (66.8 ± 1.8) | 95.8 ± 0.4 (65.8 ± 1.2) | 86.7 ± 0.5 (49.8 ± 0.2) | 65.4 ± 1.1 (19.7 ± 0.6) | 48.2 ± 5.2 | | 68.2 ± 5.7 | |
 | 6000 | 97.3 (69.1) | 96.8 (67.9) | 95.0 (62.5) | 90.5 (55.1) | 72.0 (27.5) | 79.1 (37.6) | 93.4 (64.4) | 89.4 (55.3) | 92.1 (62.1) |
+| 6000, seeds 0–2 | 96.9 ± 0.4 (68.2 ± 1.1) | 95.8 ± 1.0 (64.7 ± 3.2) | 95.1 ± 0.6 (62.4 ± 1.5) | 90.3 ± 0.9 (54.7 ± 1.6) | 72.4 ± 1.0 (28.1 ± 2.7) | | | | |
 
 Facet by rule at 1000: 81.8 / 85.6 / 84.8 / 75.8. GNN A and B at 3000 are level with or above their 6000 runs, so the
 curve has flattened and the last step is within a run's noise. The facet column end to end, with the recognizer trained on
 the same N puzzles (§8, 2026-11-23): 89.8 (53.1) / 93.9 (62.4) / 95.8 (65.7) / 97.1 (68.8), 0.2–0.3 below the labels.
+Seeds 0–2 end to end (seeds 1–2: jobs 12125596–99, 12125893–94; every labels pass reproduced its checkpoint's record):
+90.1 ± 0.2 (53.4 ± 0.5) / 94.2 ± 0.3 (61.1 ± 1.2) / 96.1 ± 0.3 (66.0 ± 0.4) at 300 / 1000 / 3000, again 0.2–0.3 below
+the labels at every seed; 96.7 ± 0.4 (67.8 ± 1.1) at 6000 (jobs 12125983, 12125985).
+The torch seeds 1 and 2 (jobs 12122589, 12122591 and, after the disk-full events of plan §4d, 12128968–69 and
+12128972): over three seeds the facet model leads GNN B by 3.6 points matched at 300 puzzles and by 0.2 at 1000, where
+GNN B is 3.2 points higher in exact (64.6 against 61.4); at 3000 the two are level (96.4 against 96.1) and at 6000 the
+facet model leads by 1.1 (96.9 ± 0.4 against 95.8 ± 1.0; exact 68.2 against 64.7). GNN A sits 0.3 to 1.3 points below
+GNN B at every size. GNN A and B at 3000 are again level with or above their 6000 runs over three seeds. MLP and object
+GNN stay within about a point of their seed 0 at every size.
 
 ## 5. I-RAVEN-X 3×10, values 0–50: exact value per rule (%)
 
@@ -419,7 +451,9 @@ the same N puzzles (§8, 2026-11-23): 89.8 (53.1) / 93.9 (62.4) / 95.8 (65.7) / 
 | facet, named columns | 93.4 | 77.4 | 9.8 | 18.6 |
 | facet, named columns, 3 seeds (§7) | 95.8 ± 2.5 | 86.0 ± 7.5 | 11.3 ± 1.3 | 20.7 ± 2.2 |
 | + copy links, per-panel gates | **100** | 92.9 | **86.8** | 30.2 |
+| + copy links, per-panel gates, 3 seeds (2026-12-01) | **100.0 ± 0.1** | 88.9 ± 4.1 | **85.3 ± 2.5** | 26.1 ± 3.6 |
 | + copy links, content gates | **100** | 98.2 | 59.8 | 30.0 |
+| + copy links, content gates, 3 seeds (2026-12-01) | 99.7 ± 0.3 | 96.4 ± 2.9 | 44.1 ± 13.7 | 25.4 ± 4.2 |
 | column roles | 98.6 | 94.3 | 22.0 | **40.5** |
 | column roles, 3 seeds (§7) | 97.5 ± 2.8 | 92.8 ± 1.6 | 22.9 ± 0.8 | **39.6 ± 1.3** |
 | column roles + content gates | 99.6 | 94.8 | 42.8 | 37.5 |
@@ -597,16 +631,28 @@ Arithmetic). The torch models on the same score, with the occupancy given: GNN B
 | model | held out | with it, 3000 puzzles | with it, 6000 puzzles | size, other rules, held out |
 |---|---|---|---|---|
 | facet | **87.7** | 89.9 | 90.3 | 85.6 |
+| facet, seeds 0–2 (2026-12-01) | **88.6 ± 1.0** | 89.1 ± 0.7 | 90.7 ± 0.8 | 85.3 ± 0.4 |
 | attribute GNN B | **84.1** | 89.4 | 88.0 | 85.1 |
+| attribute GNN B, seeds 0–2 (2026-12-02) | **84.7 ± 0.6** | 87.4 ± 1.8 | 86.3 ± 2.6 | 85.5 ± 0.7 |
 | attribute GNN A | 42.3 | 85.9 | 84.2 | 84.6 |
 | ViT, rows 1 ↔ 2 built in, width 224 | 23.6 | 65.3 | 86.9 | 73.9 |
 | object GNN | 20.6 | 83.2 | 81.2 | 75.7 |
 | MLP | 19.7 | 68.0 | 73.6 | 66.0 |
 | ViT, width 224 | 18.5 | 48.9 | 88.3 | 65.0 |
 
-Matched on the 2368 puzzles with that pair: facet 97.6, GNN B 97.4, GNN A 89.5, object GNN 67.5, ViT rows built in 65.4, MLP
-52.9, ViT 48.3. The facet model loses 2.2 points against 3000 puzzles and GNN B 5.3. GNN A has the same sharing as B plus
-labels, and loses 43.6.
+GNN B's seeds 1 and 2 held out (jobs 12128968_40, 12128969_40) give 84.6 and 85.3, so its seed 0 was typical. With the
+pair in training at 3000 puzzles its seeds give 89.4, 87.0 and 85.8 (seeds 1 and 2: jobs 12128977, 12128969_15), so
+holding the pair out costs it 5.2, 2.5 and 0.4 points, 2.7 ± 2.4 over three seeds; seed 0 was its worst case, as it
+was the facet model's. Against 6000 puzzles (seeds 1 and 2 scored per rule in job 12140725: 83.3 and 87.4; seed 0
+88.0) it loses 1.6 ± 2.6 (84.7 ± 0.6 against 86.3 ± 2.6), the facet model 2.1. Over three seeds the two models lose
+about the same, within their spread, and the facet model stays 3.9 points ahead held out. The facet model's seeds 1 and 2 (jobs 12122576 and
+12122583) give 88.4 and 89.7 held out, its seeds 1 and 2 at 3000 puzzles 88.6 and 88.9, and at 6000 puzzles 91.6 and
+90.1. Over three seeds it loses 0.5 ± 1.5 points against 3000 puzzles, not the 2.2 of seed 0, which is within the
+seeds' spread, and 2.1 against 6000 (88.6 ± 1.0 against 90.7 ± 0.8).
+
+Matched on the 2368 puzzles with that pair: facet 97.6 (seeds 0–2: 97.7 ± 0.1), GNN B 97.4 (seeds 0–2: 97.4 ± 0.3), GNN A 89.5, object GNN 67.5,
+ViT rows built in 65.4, MLP 52.9, ViT 48.3. In seed 0 the facet model loses 2.2 points against 3000 puzzles and GNN B 5.3.
+GNN A has the same sharing as B plus labels, and loses 43.6.
 
 **Rows 1 ↔ 2 built into the ViT** (the same ViT with the two rows given as a set; same-size comparison in the learning curves
 above). Width 64: 79.1 → 89.4 at 6000 and 42.7 → 70.7 at 3000 (seed 0). Seeds 0 / 1 / 2 at 3000 (2026-11-22, jobs
@@ -1150,6 +1196,8 @@ checkpoints; each now has `<ckpt>/test.json`, and its test pass is spent. Jobs 1
 | named columns, 3×10, 0–50, 3 seeds | 87.4 ± 1.8 (18.4 ± 3.0) | 87.1 ± 2.0 (18.6 ± 1.9) |
 | copy links, per-panel gates, 3×10 0–50 / 0–100 / 0–1000 | 97.8 (60.6) / 96.2 (30.8) / 94.3 (15.0) | 96.5 (61.5) / 97.0 (31.6) / 95.4 (16.6) |
 | copy links, content gates, 3×10 | 94.9 (52.3) | 95.8 (51.5) |
+| copy links, per-panel gates, 3×10 0–50, 3 seeds (seeds 1–2: 2026-12-01, job 12125590) | 97.7 ± 0.6 (56.2 ± 4.9) | 96.7 ± 0.5 (56.4 ± 5.8) |
+| copy links, content gates, 3×10, 3 seeds | 93.7 ± 1.3 (44.1 ± 7.3) | 93.7 ± 1.9 (44.1 ± 6.5) |
 | column roles, 3×10 | 94.1 (29.2) | 93.7 (29.4) |
 | row fold, 3×10, 3 seeds | 91.6 ± 0.6 (26.7 ± 1.1) | 91.4 ± 0.4 (26.9 ± 0.2) |
 | wrong symmetries, 3×3, 6000 / 600: none (600) | 95.1 (82.2) | 95.7 (82.5) |
@@ -1162,7 +1210,16 @@ cell moves by at most 1.1 matched, except the folded control at 600 puzzles (+3.
 Exact value per rule on 3×10, 0–50, three seeds (Constant / Progression / Distribute / Arithmetic), unseen as in §7 → test:
 - named columns: 95.8 / 86.0 / 11.3 / 20.7 → 96.3 ± 1.1 / 85.2 ± 6.1 / 10.5 ± 1.4 / 20.9 ± 0.5;
 - column roles: 97.5 / 92.8 / 22.9 / 39.6 → 97.9 ± 2.4 / 93.6 ± 1.0 / 21.6 ± 0.6 / **36.0 ± 2.1**;
-- row fold: 99.8 / 97.2 / 15.6 / 32.4 → 99.7 ± 0.2 / **97.9 ± 1.0** / 15.6 ± 0.4 / 30.5 ± 4.4.
+- row fold: 99.8 / 97.2 / 15.6 / 32.4 → 99.7 ± 0.2 / **97.9 ± 1.0** / 15.6 ± 0.4 / 30.5 ± 4.4;
+- copy links, per-panel gates: 100.0 / 88.9 / 85.3 / 26.1 → 99.8 ± 0.0 / 88.2 ± 5.6 / 87.0 ± 1.3 / 25.6 ± 1.5;
+- copy links, content gates: 99.7 / 96.4 / 44.1 / 25.4 → 99.6 ± 0.3 / 96.3 ± 2.6 / 44.0 ± 14.2 / 23.3 ± 1.9.
+
+Seed 0 of both copy-link models was a good seed in exact, not in matched. Content gates: 52.3 at seed 0 against 38.5 and
+41.5 at seeds 1 and 2 (test 51.5 against 39.5 and 41.2), almost all of it from Distribute (59.8 against 37.1 and 35.3).
+Per-panel gates: Arithmetic 30.2 at seed 0 against 23.7 and 24.3. Over three seeds copy links reach Arithmetic 26.1 ± 3.6
+(per-panel) and 25.4 ± 4.2 (content) on unseen, under column roles' 39.6 ± 1.3 and close to named columns' 20.7 ± 2.2.
+The rows swap still breaks per-panel gates at every seed (≈60.0, 58.8, 59.9; Distribute exact 1.2 and 1.0 at seeds 1
+and 2), and content gates keep the swap exact.
 
 Column roles' Arithmetic drops by 3.6 points at every seed (33.8 / 37.9 / 36.2 against 40.5 / 40.3 / 38.1 on unseen). The
 three seeds share the same 507 unseen Arithmetic rows, so the yardstick is that sample's error, about ±2.2 points near
@@ -1269,3 +1326,133 @@ test pass is each training job's own, once per checkpoint.
   Every prediction held except one: Arithmetic without `plus` at 0–1000 came in at 0.6 against the predicted 1–5. With
   `plus`, the one miss in 3000 puzzles (seed 0, 0–1000) is in matched only; the argmax has all three values right
   there.
+
+## 16. Small to large by recursion (plan §4d, item 5; 2026-12-06)
+
+Row recursion v1 (`core/pynl/row_recursion.py` as of 2026-12-06; notes `docs/NOTES_2026-12-06.md`; 37 weights; every
+row-level rule applied along `next`, nothing names the row length),
+trained on I-RAVEN-X rows of 3, values 0–50 (6000 puzzles, IBM's generator `--n 3 --maxval 50 --nconf 0`, new),
+lr 1e-2, 30 epochs, the epoch picked on matched over 6000–6299; then scored with no training on puzzles 6300–7299 of
+rows of 3, 4 (new), 5, 10 and 20, all values 0–50. Job 12156002, three seeds; exact value per rule by argmax.
+
+| rows of | 3 | 4 | 5 | 10 | 20 |
+|---|---|---|---|---|---|
+| matched, seeds 0 / 1 / 2 | 99.5 / 96.6 / 99.8 | 89.5 / 99.6 / 99.8 | 99.6 / 100 / 99.2 | 84.9 / 100 / 87.6 | 81.9 / 100 / 82.7 |
+| exact | 99.3 / 94.4 / 99.6 | 73.1 / 99.6 / 99.6 | 99.5 / 100 / 98.7 | 74.9 / 100 / 78.6 | 69.8 / 100 / 68.0 |
+| Arithmetic exact | 98.9 / 99.0 / 99.6 | 45.2 / 100 / 99.2 | 99.2 / 100 / 97.6 | 48.0 / 100 / 61.5 | 28.0 / 100 / 20.9 |
+
+- Constant, Progression and Distribute are 99.6 to 100 at every length and seed (rows of 3, seed 1: 95.7 / 99.0 / 98.8).
+- Epochs picked: 12, 2 and 2. Seed 1's selection fell after epoch 2 (Distribute 0 from epoch 18), so its checkpoint is
+  the early one; lr 1e-2 is high for this template.
+- Traces (`--trace`, in the logs): the step chain carries the same value at every panel of a row of 20 (0.762, seed 0
+  of the smoke run, 0.753 for the minus sum chain of seed 0), so the learned step sits on its fixed point. On the long
+  Arithmetic rows that fail, the sum chain reaches the answer, but the Distribute rule wins: those rows are mostly
+  zeros, so most of their values are also in row 1 (plan §4d, item 5). Measured on the complete rows of Arithmetic
+  attributes, puzzles 6300–7299: zeros 5 / 16 / 48 / 74%, and row 2's values also in row 1 7 / 21 / 60 / 79%, on rows
+  of 3 / 5 / 10 / 20 (Distribute: 100%).
+
+
+### Row recursion v2: no pooling of any kind (2026-12-06)
+
+Row recursion v2 (`core/pynl/row_recursion_v2.py` as of 2026-12-06; 41 weights with the fixed ones). No rule pools:
+every rule has at most one grounding per head atom, so no neuron's fan-in depends on the row length, the number of rows
+or the value range (checked over the whole grounded network on rows of 3 and 20). Row information travels only along
+`next`; the logic for Distribute (`seen`, `in1`, `rep`, `dall`) has fixed weights and is exact on 0/1 inputs; the
+learned weights only weigh the steps, sums and the Distribute check against each other. The output softmax over values
+is the one operation across values. Trained on I-RAVEN-X rows of 3, values 0–50 (6000 puzzles), lr 3e-3, 30 epochs,
+the epoch picked on matched over 6000–6299; then scored with no training on puzzles 6300–7299 of each file, the template
+rebuilt for each value range with the loaded weights checked identical. Job 12156366, three seeds.
+
+| rows of, values | 3, 0–50 | 4 | 5 | 7 (new) | 10 | 15 (new) | 20 | 3, 0–100 | 10, 0–100 | 20, 0–100 | 3, 0–1000 | 10, 0–1000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| matched / exact / argmax, every seed | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
+
+- Every rule is 100 in every file at every seed (Arithmetic included), by matched, exact and the argmax over all values.
+- The epoch picked is 2 for all three seeds; selection stays at 100 at every evaluation to epoch 30.
+- Rows of 7 and 15 were generated for this run (IBM's generator, `--n 7|15 --maxval 50 --nconf 0`, seed 1234), lengths
+  never used while designing v2 or diagnosing v1.
+- What generalizes here is the structure, not learned content: the rules are written into the template as recursions
+  along `next` and as fixed logic, and training only learns how to weigh them. It belongs with the value axis
+  (rules given as primitives), not with the learned facet model.
+
+**Comparison: the facet model with values as constants and `plus`, without column averages** (`core/pynl/facet_axis_free.py`;
+303,648 weights; it still pools with MAX over a row and AVG over values and rows; widths 32, 64, 128, lr 3e-4, 60 epochs,
+the same data and scoring). Job 12156191, three seeds; epochs picked 5, 10 and 5. Not scored on larger values.
+
+| rows of | 3 | 4 | 5 | 10 | 20 |
+|---|---|---|---|---|---|
+| matched, seeds 0 / 1 / 2 | 100 / 100 / 100 | 63.5 / 73.0 / 53.5 | 69.1 / 61.0 / 52.8 | 66.0 / 50.5 / 49.8 | 67.9 / 52.0 / 57.1 |
+| exact | 99.8 / 99.8 / 99.7 | 39.1 / 52.9 / 31.9 | 39.8 / 40.2 / 33.1 | 40.3 / 28.2 / 32.8 | 40.7 / 29.0 / 35.7 |
+| Arithmetic exact | 100 / 99.8 / 99.8 | 2.1 / 26.5 / 0.0 | 28.4 / 18.0 / 0.8 | 15.4 / 4.9 / 1.2 | 6.5 / 1.1 / 7.8 |
+
+- Constant stays at 91–100 at every length; Progression 74–100; Distribute 49–92; Arithmetic falls to 0–28.
+- So removing the column averages alone is not enough for longer rows: the facet model fits rows of 3 and loses
+  Arithmetic and half of Distribute on any other length, while v2 keeps every rule at every length and value range.
+
+### Row recursion v3 on the facet kernel (2026-12-06)
+
+Row recursion v3 (`core/pynl/facet_recursion.py` as of 2026-12-06; 953 learned weights; notes `docs/NOTES_2026-12-06.md`).
+A learned check of "panel Q holds value V" (8 channels) reads only local features: the step from the predecessor's value
+to V through the facet model's per-offset kernel, the predecessor's own step, whether V is in row 1, whether V repeats,
+whether V is the running sum or difference, and whether Q is the first or last panel. The checks are joined along `next`
+by an exact AND (ok(Q) = relu(ok(P) + c(Q) − 1)), and the same check is read at every value of the missing panel. No
+pooling: every aggregation neuron has one input. Same data, schedule, selection and files as v2. Job 12156802, three
+seeds; epochs picked 12, 4 and 12.
+
+| rows, values | 3, 0–50 | 4, 0–50 | 5, 0–50 | 7, 0–50 | 10, 0–50 | 15, 0–50 | 20, 0–50 |
+|---|---|---|---|---|---|---|---|
+| matched, seeds 0 / 1 / 2 | 95.7 / 99.9 / 99.2 | 95.0 / 96.7 / 88.1 | 94.6 / 90.9 / 84.7 | 93.4 / 75.1 / 82.8 | 85.2 / 75.9 / 71.0 | 73.2 / 68.0 / 55.0 | 58.9 / 62.9 / 47.5 |
+| Progression exact, seeds 0 / 1 / 2 | 100 / 100 / 100 | 99.5 / 99.8 / 78.6 | 99.9 / 100 / 74.1 | 99.8 / 99.9 / 74.6 | 99.9 / 88.3 / 74.0 | 85.8 / 83.4 / 49.6 | 63.4 / 76.3 / 32.9 |
+| Arithmetic exact, seeds 0 / 1 / 2 | 79.0 / 99.0 / 95.0 | 84.3 / 94.5 / 94.1 | 81.6 / 69.8 / 87.3 | 72.6 / 27.2 / 84.3 | 44.9 / 24.3 / 73.1 | 26.0 / 20.9 / 49.7 | 19.4 / 21.3 / 39.0 |
+| argmax, all values, seeds 0 / 1 / 2 | 89.2 / 99.3 / 97.2 | 91.6 / 95.6 / 79.9 | 91.0 / 84.1 / 72.4 | 86.7 / 66.2 / 72.9 | 73.5 / 58.0 / 69.6 | 56.8 / 52.5 / 46.5 | 44.1 / 53.0 / 37.1 |
+
+| rows, values | 3, 0–100 | 10, 0–100 | 20, 0–100 | 3, 0–1000 | 10, 0–1000 |
+|---|---|---|---|---|---|
+| matched, seeds 0 / 1 / 2 | 96.2 / 100 / 99.2 | 89.0 / 77.1 / 74.7 | 65.2 / 58.9 / 53.1 | 95.4 / 100 / 99.9 | 93.5 / 76.1 / 70.8 |
+| Progression exact, seeds 0 / 1 / 2 | 100 / 100 / 100 | 100 / 81.8 / 76.1 | 79.2 / 61.5 / 37.2 | 100 / 100 / 100 | 100 / 77.7 / 73.6 |
+| Arithmetic exact, seeds 0 / 1 / 2 | 78.6 / 100 / 97.1 | 59.0 / 19.0 / 79.4 | 18.9 / 18.0 / 39.0 | 74.7 / 100 / 99.6 | 85.2 / 13.4 / 91.0 |
+| argmax, all values, seeds 0 / 1 / 2 | 89.5 / 100 / 98.5 | 81.8 / 53.5 / 73.7 | 50.8 / 42.1 / 36.6 | 87.6 / 100 / 99.8 | 92.8 / 48.4 / 75.4 |
+
+- Constant is 100 and Distribute 97.3–100 in every file at every seed: the learned checks and the AND carry them to rows
+  of 20 and to values up to 1000.
+- Larger values on rows of 3 cost nothing (each seed's 0–100 and 0–1000 scores match its 0–50 ones), as the checks read
+  only offsets.
+- Longer rows do not hold for Progression and Arithmetic. On rows of 20 at 0–50, Progression exact is 63.4 / 76.3 / 32.9
+  and Arithmetic 19.4 / 21.3 / 39.0. Seed 2 already loses Progression on rows of 4 (78.6).
+- Rows of 20 at 0–50, matched, mean of three seeds: v3 56.4; facet-axis without column averages 59.0 and v1 88.2 (both
+  pool); v2 100 (rules written in).
+
+### Row recursion v4 on the facet kernel (2026-12-07)
+
+Row recursion v4 (`core/pynl/facet_recursion_v4.py` as of 2026-12-06; 1705 learned weights; notes `docs/NOTES_2026-12-06.md`
+and `docs/NOTES_2026-12-07.md`). A later version of v3, built after tracing v3's checks on long rows. It has three
+changes:
+- the check between neighbours has no first or last flag and no running sum, so it is the same at every position;
+- a separate end check, which holds the running sum and difference, is read only at the last panel and the missing one;
+- both checks are min(1, 1.1 sigmoid), so a pass costs nothing in the AND.
+
+No pooling: every aggregation neuron has one input. Same data, schedule, selection and files as v2 and v3. Job 12157447,
+three seeds; epochs picked 28, 22 and 24.
+
+| rows, values | 3, 0–50 | 4, 0–50 | 5, 0–50 | 7, 0–50 | 10, 0–50 | 15, 0–50 | 20, 0–50 |
+|---|---|---|---|---|---|---|---|
+| matched, seeds 0 / 1 / 2 | 99.7 / 99.9 / 95.9 | 97.7 / 96.4 / 96.1 | 98.3 / 96.0 / 96.5 | 96.7 / 93.7 / 97.0 | 94.6 / 89.2 / 93.5 | 92.0 / 85.3 / 91.4 | 87.0 / 87.2 / 90.0 |
+| Progression exact, seeds 0 / 1 / 2 | 97.8 / 100 / 97.8 | 95.8 / 99.9 / 99.3 | 94.4 / 100 / 99.8 | 93.5 / 99.8 / 99.9 | 90.2 / 99.6 / 100 | 84.4 / 99.3 / 99.8 | 75.8 / 99.8 / 99.8 |
+| Arithmetic exact, seeds 0 / 1 / 2 | 99.4 / 99.6 / 79.3 | 99.4 / 87.9 / 87.0 | 98.6 / 86.3 / 87.3 | 95.4 / 79.5 / 91.5 | 93.3 / 67.4 / 88.5 | 88.5 / 57.7 / 89.5 | 85.1 / 53.7 / 89.2 |
+| argmax, all values, seeds 0 / 1 / 2 | 98.0 / 99.7 / 87.5 | 96.2 / 93.3 / 92.7 | 94.5 / 93.2 / 93.6 | 92.3 / 89.8 / 95.7 | 89.6 / 83.8 / 94.2 | 81.2 / 78.7 / 94.5 | 73.8 / 79.0 / 95.0 |
+
+| rows, values | 3, 0–100 | 10, 0–100 | 20, 0–100 | 3, 0–1000 | 10, 0–1000 |
+|---|---|---|---|---|---|
+| matched, seeds 0 / 1 / 2 | 99.8 / 100 / 95.7 | 96.5 / 91.6 / 95.4 | 92.4 / 86.5 / 90.3 | 100 / 100 / 84.7 | 99.2 / 96.2 / 79.0 |
+| Progression exact, seeds 0 / 1 / 2 | 98.4 / 100 / 99.4 | 95.5 / 99.9 / 100 | 90.3 / 100 / 100 | 100 / 100 / 100 | 99.5 / 100 / 100 |
+| Arithmetic exact, seeds 0 / 1 / 2 | 100 / 100 / 79.9 | 95.5 / 72.0 / 92.0 | 89.2 / 61.7 / 92.8 | 100 / 100 / 74.5 | 98.8 / 88.4 / 95.8 |
+| argmax, all values, seeds 0 / 1 / 2 | 98.7 / 100 / 89.5 | 94.2 / 86.8 / 96.2 | 87.1 / 81.2 / 96.2 | 100 / 100 / 87.5 | 99.0 / 94.3 / 97.9 |
+
+- Rows of 20 at 0–50, matched, mean of three seeds: v4 88.1, against v3 56.4. That ties v1 (88.2, which pools), without
+  any pooling. v2 is 100 (rules written in).
+- Constant 100 and Distribute 99.3–100 in every file at every seed.
+- Each seed still has one rule that decays with length. In seed 0 it is Progression (97.8 on rows of 3, 75.8 on rows of
+  20); in seed 1 it is Arithmetic (99.6, 53.7). Seed 2 holds both (99.8 and 89.2 on rows of 20), but its Arithmetic is
+  weaker on rows of 3 (79.3).
+- Larger values cost nothing at rows of 3 for seeds 0 and 1 (100 at 0–1000). Seed 2's 0–1000 matched (84.7, 79.0) is
+  below its argmax (87.5, 97.9): the softmax is flat over 1001 values, so argmax is the measure there.
