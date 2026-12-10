@@ -1456,3 +1456,14 @@ three seeds; epochs picked 28, 22 and 24.
   weaker on rows of 3 (79.3).
 - Larger values cost nothing at rows of 3 for seeds 0 and 1 (100 at 0–1000). Seed 2's 0–1000 matched (84.7, 79.0) is
   below its argmax (87.5, 97.9): the softmax is flat over 1001 values, so argmax is the measure there.
+
+**Means of three seeds, matched** (computed 2026-12-07 from the tables of this section for thesis Appendix E.3; ± is
+the sample sd):
+
+| template | rows of 3, 0–50 | rows of 10, 0–50 | rows of 20, 0–50 | rows of 10, 0–1000 |
+|---|---|---|---|---|
+| v1 | 98.6 ± 1.8 | 90.8 ± 8.1 | 88.2 ± 10.2 | – |
+| v2 | 100 | 100 | 100 | 100 |
+| facet-axis without column averages | 100.0 ± 0.0 | 55.4 ± 9.2 | 59.0 ± 8.1 | – |
+| v3 | 98.3 ± 2.3 | 77.4 ± 7.2 | 56.4 ± 8.0 | 80.1 ± 11.9 |
+| v4 | 98.5 ± 2.3 | 92.4 ± 2.9 | 88.1 ± 1.7 | 91.5 ± 10.9; argmax 97.1 ± 2.5 |

@@ -304,22 +304,24 @@ The tables are compact versions of RESULTS \S{}1, \S{}3, \S{}7, \S{}11 and \S{}1
 Unseen puzzles, matched (exact). The facet model's exact on I-RAVEN-X was rescored after the scorer fix of Appendix~\ref{sec:B.1}, except for values 0–100 and 0–1000, which can rise by at most 0.4 and 0.1.
 
 {\small
-\begin{xltabular}{\linewidth}{@{}YYYlYll@{}}
+\begin{xltabular}{\linewidth}{@{}YYYlYYY@{}}
 \toprule
 model & weights & I-RAVEN & 3×3, 0–10 & 3×10, 0–50 & 3×10, 0–100 & 3×10, 0–1000 \\
 \midrule
 \endhead
 \textbf{Facet model (PyNeuraLogic)} &  &  &  &  &  &  \\
-facet, named columns, 60–80 epochs & 267k / 267k / 1,411k / 1,425k / 1,685k & 97.3 (69.1) & \textbf{99.2} (97.0) & 85.4 (15.0) & 84.9 (6.4) & 81.2 (0.0) \\
-the same checkpoint, end to end through the ViT slot recognizer & 267k + 326k recognizer & 97.1 (68.8) & – & – & – & – \\
+facet, named columns, 60–80 epochs & 267k / 267k / 1,411k / 1,425k / 1,685k & 97.3 (69.1); 3 seeds 96.9 ± 0.4 (68.2 ± 1.1) & \textbf{99.2} (97.0) & 85.4 (15.0) & 84.9 (6.4) & 81.2 (0.0) \\
+the same checkpoint, end to end through the ViT slot recognizer & 267k + 326k recognizer & 97.1 (68.8); 3 seeds 96.7 ± 0.4 (67.8 ± 1.1) & – & – & – & – \\
 facet, 150 epochs & 267k / 1,411k / 1,425k / 1,685k & 97.4 (69.3) & – & 89.1 (23.8) & 86.3 (6.5) & 85.4 (0.1) \\
-+ copy links, per-panel gates & 277k / 277k / 1,598k / 1,799k / 5,426k & \textbf{98.2} (\textbf{72.1}) & 99.8 (99.3) & 97.8 (60.6) & \textbf{96.2} (30.8) & \textbf{94.3} (15.0) \\
-+ copy links, content gates & 272k / 272k / 1,436k & 97.4 (68.7) & 99.8 (98.5) & 94.9 (52.3) & – & – \\
++ copy links, per-panel gates & 277k / 277k / 1,598k / 1,799k / 5,426k & \textbf{98.2} (\textbf{72.1}) & 99.8 (99.3) & 97.8 (60.6); 3 seeds 97.7 ± 0.6 (56.2 ± 4.9) & \textbf{96.2} (30.8) & \textbf{94.3} (15.0) \\
++ copy links, content gates & 272k / 272k / 1,436k & 97.4 (68.7) & 99.8 (98.5) & 94.9 (52.3); 3 seeds 93.7 ± 1.3 (44.1 ± 7.3) & – & – \\
 column roles & 288k & (= named at 3 columns) & – & 94.1 (29.2) & – & – \\
 column roles + content gates & 314k & – & – & 96.3 (43.7) & – & – \\
 column roles, widths 64/144/288 (equal weights to named) & 1,390k & – & – & 94.9 (28.6) & – & – \\
 row fold & 283k / 283k / 305k & 95.8 (63.0) & 99.6 (98.9) & 92.2 (28.0) & – & – \\
 row fold + content gates & 330k & – & – & 93.7 (35.0) & – & – \\
+column roles, values as constants (Section~\ref{sec:7.9}), 3 seeds & 277k & – & – & 86.6 ± 0.8 (59.3 ± 0.2) & 83.5 ± 1.3 (60.3 ± 0.3), trained on 0–50 & 72.2 ± 1.0 (56.9 ± 0.2), trained on 0–50 \\
+the same with \texttt{plus} used by learned rules (addition given), 3 seeds & 359k & – & – & \textbf{100.0} (\textbf{100.0}) & \textbf{100.0} (\textbf{100.0}), trained on 0–50 & 99.97 ± 0.06 (\textbf{100.0}), trained on 0–50 \\
 \textbf{Symbolic, rules given} &  &  &  &  &  &  \\
 symbolic template, rules (PyNeuraLogic) & 41 & \textbf{98.33} \emph{test}; end to end 96.31 & – & – & – & – \\
 symbolic template, primitives & 94 & 97.55 \emph{test}; end to end 95.71 & – & – & – & – \\
@@ -328,11 +330,12 @@ reference solver, primitives & 0 & 96.42 \emph{test}; end to end 94.73 & – & �
 \textbf{Torch baselines} (same task and metrics) &  &  &  &  &  &  \\
 MLP, facet's weights & 264k / 267k / 1,597k / 1,802k / 5,383k & 60.6 ± 0.8 (17.1) & 92.8 ± 0.2 (64.8) & 83.5 ± 0.4 (3.9) & 80.0 ± 2.3 (0.5) & 74.3 ± 3.2 (0.0) \\
 all-to-all object GNN, facet's weights & 265k / 265k / 1,593k / 1,798k / 5,430k & 87.2 ± 1.1 (51.5) & 92.0 ± 0.4 (58.5) & 71.6 ± 0.1 (1.2) & 64.7 ± 5.4 (0.0) & 54.1 ± 3.1 (0.0) \\
-MLP, regularized & 264k / 266k / 1,599k / 1,803k / 5,384k & 72.0 ± 1.1 (27.5) & 95.1 ± 0.4 (74.3) & 84.5 ± 0.1 (2.7) & 76.3 ± 1.4 (0.1) & 73.8 ± 0.2 (0.0) \\
-object GNN, regularized & 265k / 265k / 1,593k / 1,798k / 5,430k & 90.5 ± 1.2 (55.1) & 93.9 ± 0.2 (67.7) & 85.3 ± 1.9 (4.2) & 76.8 ± 2.1 (0.2) & 55.1 ± 1.0 (0.0) \\
-strongest object-level baseline, picked on selection & 4,258k / 267k / 25,556k / 1,802k / 5,383k & 93.8 (63.7), GNN 16× reg. & 92.8 (64.8), MLP & 86.4 (2.1), MLP 16× & 80.0 (0.5), MLP & 74.3 (0.0), MLP \\
-attribute GNN A, absolute labels & 266k / 1,596k & 95.0 (62.5) & – & 95.0 (27.7) & – & – \\
-attribute GNN B, relative labels (symmetric) & 267k / 1,599k & 96.8 (67.9) & – & 85.8 (3.5) & – & – \\
+MLP, regularized & 264k / 266k / 1,599k / 1,803k / 5,384k & 72.4 ± 1.0 (28.1 ± 2.7), 3 seeds & 95.1 ± 0.4 (74.3) & 84.5 ± 0.1 (2.7) & 76.3 ± 1.4 (0.1) & 73.8 ± 0.2 (0.0) \\
+object GNN, regularized & 265k / 265k / 1,593k / 1,798k / 5,430k & 90.3 ± 0.9 (54.7 ± 1.6), 3 seeds & 93.9 ± 0.2 (67.7) & 85.3 ± 1.9 (4.2) & 76.8 ± 2.1 (0.2) & 55.1 ± 1.0 (0.0) \\
+strongest object-level baseline, picked on selection & 4,258k / 267k / 25,556k / 1,802k / 5,383k & 93.8 (63.7), GNN 16× reg.; 3 seeds 92.5 ± 2.0 (62.4 ± 2.7) & 92.8 (64.8), MLP & 86.4 (2.1), MLP 16× & 80.0 (0.5), MLP & 74.3 (0.0), MLP \\
+attribute GNN A, absolute labels & 266k / 1,596k & 95.0 (62.5); 3 seeds 95.1 ± 0.6 (62.4 ± 1.5) & – & 95.0 (27.7); 3 seeds 96.6 ± 1.4 (34.5 ± 6.4) & – & – \\
+attribute GNN B, relative labels (symmetric) & 267k / 1,599k & 96.8 (67.9); 3 seeds 95.8 ± 1.0 (64.7 ± 3.2) & – & 85.8 (3.5); 3 seeds 86.5 ± 2.3 (5.6 ± 3.2) & – & – \\
+MLP in the published per-attribute setup (Section~\ref{sec:5.1}), picks a candidate & 89,476k & 94.7 ± 0.1, 3 seeds; \emph{test} 94.6 ± 0.1 & – & – & – & – \\
 \textbf{Black-box vision, end to end} &  &  &  &  &  &  \\
 ViT over the matrix as one image, width 64 & 335k / 335k / 428k & 79.1 (37.6) & 35.4 (2.6) & 52.9 (0.0) & – & – \\
 ViT, width 224 & 3,753k / 3,753k / 4,079k & 93.4 (64.4) & 47.5 (5.6) & 45.3 (0.2) & – & – \\
@@ -345,7 +348,7 @@ DeepSeek R1 &  & – & – & – & 84.0 & 82.8 \\
 \bottomrule
 \end{xltabular}}
 
-Two seeds are given as mean ± sd; every other row is one run. ``Regularized'' is the setting picked on the selection puzzles of I-RAVEN and of 3×10 with values 0–50, run unchanged on every dataset. The literature rows see the candidates or train differently and are not directly comparable.
+Seeds are given as mean ± sd, two for the rows without a count and three where marked; every other cell is one run. ``Regularized'' is the setting picked on the selection puzzles of I-RAVEN and of 3×10 with values 0–50, run unchanged on every dataset. The literature rows see the candidates or train differently and are not directly comparable.
 
 \textbf{The value axis} is a test bed that is given addition and features in the shape of the rules (Section~\ref{sec:4.5}). It is compared only with itself, never with the models above.
 
@@ -387,7 +390,7 @@ ViT, rows 1 and 2 built in, width 64 & 323k & 89.43 (55.30) & 89.79 (54.52) & 98
 \end{tabularx}
 \end{center}
 
-Means of the two seeds on test: object GNN regularized 90.8 ± 1.2 (55.1), and with the facet's weights but without regularization 87.75 ± 1.1 (52.0); MLP regularized 72.7 ± 1.2 (27.2), and with the facet's weights 60.8 ± 0.1 (17.1). No checkpoint moves by more than 0.8 points between the two splits, and the order of the models is the same on both.
+Means on test over three seeds (seeds 1 and 2 scored on 2026-12-02, each after reproducing its validation record): facet 97.0 ± 0.3 (67.6 ± 1.0), end to end 96.8 ± 0.3 (67.3 ± 1.0); GNN B 95.8 ± 1.1 (64.5 ± 3.4); GNN A 95.2 ± 0.6 (62.5 ± 1.7); object GNN 16× 92.3 ± 1.8 (62.2 ± 2.7); object GNN regularized 90.5 ± 1.0 (54.6 ± 1.6); MLP regularized 73.0 ± 0.9 (27.8 ± 2.6). Over two seeds without regularization: object GNN with the facet's weights 87.75 ± 1.1 (52.0), MLP with the facet's weights 60.8 ± 0.1 (17.1). Rows without a seed are the first seed of each model. No checkpoint moves by more than 0.8 points between the two splits, and the order of the models is the same on both.
 
 \section{Transformed and transposed puzzles}\label{sec:D.3}
 
@@ -666,7 +669,7 @@ facet model, one run (600 / 6,000) & – & 31.2 → \textbf{24.7} / 65.5 → 64.
 
 Every sum mean stays at or under its ceiling within sampling error (7.9, 7.2 and 1.4; 1,014 rows fix a rate near 1.4 to about ±0.4). The ladder keeps the counted order, and the shared model with the steps stays about 20 points under its count at 100 puzzles. The facet model on sum at 600 puzzles is the largest move of the whole pass against its sampling error (2.6 standard errors); its lead over midpoint at 600 shrinks from 7.2 points to 2.9, and midpoint's lead at 6,000 grows from 11.1 to 13.6. The cells at 6,000 puzzles of the shared and per-value models saved the epoch picked by matched, not the one their table reads, so their test pass compares with that checkpoint only: shared sum 7.5 → 8.4, midpoint 92.9 → 91.0, per value sum 53.5 → 51.6, midpoint 75.2 → 73.8. The count of 0 of 101 unseen first steps was made on the unseen puzzles and was not repeated on test.
 
-\chapter{Negative results}\label{app:E}
+\chapter{Negative results, and row length}\label{app:E}
 
 \section{The row fold does not transfer to other row lengths}\label{sec:E.1}
 
@@ -693,7 +696,7 @@ On the lengths it was not trained on, every model stays between 47.7 and 66.3 ma
 
 On I-RAVEN, with rows of three, the fold has nothing to transfer and is below the facet model: 95.8 (63.0) against 97.3 (69.1), with Arithmetic exact at 75.9 against 83.8 (FINDINGS 23). It is therefore used as an I-RAVEN-X model only, where it is the best model on Progression (97.2 ± 1.7 exact over three seeds, D.4).
 
-\textbf{What it means.} Recursion makes transfer to other lengths possible, since the same weights apply at any length, but it does not make it happen. Trained on rows of 10, nothing asks the recurrence to mean the same after 4 steps as after 9, and the readouts learned to decode the state reached after the trained number of steps. Training on two lengths did not change that. The run left two explanations open that it cannot separate: a state carried through up to 19 tanh steps loses precision, and at longer rows the generator's Progression rows start from a narrower range of values, so the values themselves shift. The roles, for their part, are blind to the order of the middle columns but not to their number (FINDINGS 22). After this result the row-length line of work was closed, and the planned test on rows of 100, which was conditional on a transfer, was not run.
+\textbf{What it means.} Recursion makes transfer to other lengths possible, since the same weights apply at any length, but it does not make it happen. Trained on rows of 10, nothing asks the recurrence to mean the same after 4 steps as after 9, and the readouts learned to decode the state reached after the trained number of steps. Training on two lengths did not change that. The run left two explanations open that it cannot separate: a state carried through up to 19 tanh steps loses precision, and at longer rows the generator's Progression rows start from a narrower range of values, so the values themselves shift. The roles, for their part, are blind to the order of the middle columns but not to their number (FINDINGS 22). After this result the row-length line of work was closed, and the planned test on rows of 100, which was conditional on a transfer, was not run. It was taken up again later with templates of another kind, which take no average at all (Appendix~\ref{sec:E.3}).
 
 \section{No grokking on Arithmetic}\label{sec:E.2}
 
@@ -727,6 +730,47 @@ row fold & 305k & first 1000 & 0.03 / 0.01 & best 86.1 / \textbf{65.7} (epoch 12
 No run grokked. The runs fall into three groups. With 1000 or more training puzzles and the recipe of the 100,000-puzzle run, GNN B learns the sum, with training and unseen accuracy rising together, so there is no memorised stage for a late generalisation to follow. In the grokking papers' own setting its training loss rose instead, at every size tried, and nothing was memorised either. With 100 or 300 puzzles GNN B memorises, and the unseen accuracy never comes back in 300,000 steps; at 300 it even reaches 61.7 and then loses it. The fold memorises without decay and with gentle decay: the unseen accuracy peaks near epoch 100 and then sinks, over 400,000 to 600,000 updates. With decay 1 the fold never fits the training puzzles at all. The decay is counted per update, and an update here is one puzzle, so an epoch of 1000 puzzles brings a thousand decay steps, where the grokking papers train on full or large batches with far fewer steps per epoch. The grid of decay values missed the window between memorising and not fitting, and the second round with gentler decay did not find it either (FINDINGS 35).
 
 \textbf{What it changed.} One thing carried over to the benchmark. GNN B at 1×, trained on the ordinary mixed-rule 3×10 puzzles with the recipe that learned the sum here (no dropout, no decay, a constant learning rate, 40,000 steps, two seeds), gets Arithmetic exact 45.1 and 54.0 at the epoch picked on selection, against 22.7 with the regularized setting of D.1 (RESULTS \S{}5), and 97.9 (45.5) and 98.2 (56.5) on whole puzzles. The 22.7 therefore came from dropout and decay, not from the mixing of rules, and this is the best Arithmetic of any model here that has to learn the sum on 3×10 (column roles: 40.5). The regularized setting was chosen on I-RAVEN and holds the torch baselines back on 3×10. The other baselines were not rerun without it, and the facet models trained for 60–150 epochs against these 425, so the 3×10 comparisons between the facet family and the torch baselines are not like for like (FINDINGS 37, RESULTS \S{}12).
+
+\section{Small to large by recursion along a row}\label{sec:E.3}
+
+\textbf{What was asked.} Can a model trained on short rows answer long ones, with no further training? Appendix~\ref{sec:E.1} showed that the facet models cannot, even those whose weights do not depend on the row length. This appendix tries templates built for the purpose. Every one is trained on I-RAVEN-X rows of 3 with values 0–50 (6,000 new puzzles from IBM's generator), with the epoch picked on matched over puzzles 6000–6299, and then scored with no further training on puzzles 6300–7299 of rows of 3, 4, 5, 7, 10, 15 and 20, and of rows of 3 and 10 with values up to 100 and 1,000. Rows of 7 and 15 were generated only after the templates were designed, and were never used to diagnose one.
+
+\textbf{The rule they follow.} Nothing in a template names the row length, and in the later versions nothing pools: no rule averages, sums or takes a maximum over the panels of a row, over rows or over values, so that the fan-in of every neuron is the same at any length. Information travels only along \texttt{next}, from each panel to its right-hand neighbour, and the missing panel is called \texttt{q} at every length. The one operation across values is the softmax of the answer.
+
+\textbf{The versions.}
+
+\begin{itemize}
+\item \emph{v1} (37 weights) applies every row-level rule along \texttt{next}: a step chain for Constant and Progression, a running sum in each direction for Arithmetic, and a share of values seen in row 1 for Distribute. That share is an average over the row.
+\item \emph{v2} (41 weights) takes no average of any kind. The rules are written into the template as recursions along \texttt{next} and as fixed logic; training only learns how to weigh them.
+\item \emph{The facet model without column averages} (303,648 weights) is the facet model with values as constants and \texttt{plus} (Section~\ref{sec:7.9}) with the column roles removed. It still takes a maximum over a row and averages over values and rows.
+\item \emph{v3} (953 weights) learns the rules: a learned check of ``panel Q holds value V'' reads only what a panel can see locally (the step from its left neighbour through the facet model's kernel, that neighbour's own step, whether V is in row 1 or repeats, whether V is the running sum, and whether Q is the first or last panel), and the checks are joined along \texttt{next} by an exact AND, ok(Q) = relu(ok(P) + c(Q) − 1).
+\item \emph{v4} (1,705 weights) changes three things after tracing v3 on long rows: the check between neighbours has no first or last flag and no running sum, so it is the same at every position; a separate end check, which holds the running sum, is read only at the last panel; and both checks are min(1, 1.1·sigmoid), so a pass costs nothing in the AND.
+\end{itemize}
+
+\textbf{What happened.} Matched \%, mean ± sd of three seeds:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}YlYlllY@{}}
+\toprule
+template & weights & pools & rows of 3 & rows of 10 & rows of 20 & rows of 10, values to 1,000 \\
+\midrule
+v1 & 37 & an average over the row & 98.6 ± 1.8 & 90.8 ± 8.1 & 88.2 ± 10.2 & – \\
+v2, rules written in & 41 & no & 100 & 100 & 100 & 100 \\
+facet model without column averages & 303,648 & a maximum and averages & 100.0 & 55.4 ± 9.2 & 59.0 ± 8.1 & – \\
+v3, learned checks & 953 & no & 98.3 ± 2.3 & 77.4 ± 7.2 & 56.4 ± 8.0 & 80.1 ± 11.9 \\
+v4, learned checks & 1,705 & no & 98.5 ± 2.3 & 92.4 ± 2.9 & 88.1 ± 1.7 & 91.5 ± 10.9 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}
+\item v2 is 100 on every rule, by matched, exact and argmax, in every file at every seed, rows of 7 and 15 included. What transfers there is the structure that was written in, so it belongs with the value axis as a demonstration, not with the learned models.
+\item The facet model without column averages fits rows of 3 and fails on every other length (Arithmetic exact 0 to 28). Removing the column roles is not enough while it still pools.
+\item In v3 the soft passes of the learned checks accumulate along a long row, and its checks at the first and last panel confound the position with the context. Constant and Distribute hold at every length; Progression and Arithmetic do not.
+\item v4 keeps Constant at 100 and Distribute at 99.3 to 100 in every file. Each seed still has one rule that decays with length: Progression in seed 0 (97.8 exact on rows of 3, 75.8 on rows of 20), Arithmetic in seed 1 (99.6 and 53.7). Seed 2 holds both (99.8 and 89.2 on rows of 20) but is weaker on Arithmetic on rows of 3 (79.3). On rows of 10 with values up to 1,000 its matched score (79.0) is under its argmax (97.9), because the softmax is flat over 1,001 values; by argmax v4 is at 97.1 ± 2.5 there.
+\end{itemize}
+
+\textbf{What it means.} A template that takes no average can carry what it learned on rows of 3 to rows of 20, and the values it learned on 0–50 to values up to 1,000, at once. With the rules written in it does so perfectly. With the rules learned from local checks it gets 88\% of rows of 20 at every seed, against 56\% for the version that told the first and last panel apart, which is the translation symmetry along \texttt{next} at work: a check that is the same at every position carries to positions it never saw. What remains is that rows of 3 do not pin the checks down tightly enough for every seed to keep every rule over 19 steps. The work stopped at v4.
 
 \chapter{Reproduction}\label{app:F}
 
@@ -765,6 +809,9 @@ Symbolic models and reference solvers & \texttt{core/pynl/pynl\_symbolic.py}, \t
 ResNet-18 perception for the symbolic models end to end & \texttt{core/frontend/train\_frontend.py}, \texttt{core/pynl/pixel\_pipeline.py} & \texttt{jobs/pynl/submit\_pixels.sh} \\
 Value axis (Section~\ref{sec:4.5}, D.1, D.4) & \texttt{core/pynl/value\_axis.py}, \texttt{core/pynl/value\_axis\_iraven.py} & \texttt{jobs/pynl/submit\_value\_axis.sh}, \texttt{jobs/pynl/submit\_value\_axis\_iraven.sh} \\
 Rule twins (Chapter~\ref{ch:7}, D.5) & \texttt{data\_prep/rule\_twins.py}; \texttt{value\_axis.py} with \texttt{--ring --kernel --pair}, \texttt{--scale}, \texttt{--gate}, \texttt{--steps}, \texttt{--seed}, \texttt{--select exact}; \texttt{analysis/twins\_seeds.py}, \texttt{twins\_probe.py}, \texttt{rule\_orbits.py}, \texttt{twins\_linear\_fit.py}; the counts behind the proofs \texttt{analysis/pricing\_checks.py} & \texttt{jobs/pynl/submit\_rule\_twins.sh}, \texttt{jobs/pynl/submit\_twins\_dump.sh}, \texttt{jobs/baselines/submit\_twins.sh} \\
+Values as constants inside the facet model, with and without \texttt{plus}, and on larger values (Section~\ref{sec:7.9}) & \texttt{core/pynl/facet\_axis.py}; the counts before scoring \texttt{analysis/value\_range\_counts.py}, \texttt{analysis/stretch\_check.py} & \texttt{jobs/pynl/submit\_facet\_axis.sh} (jobs 12112963–68), \texttt{jobs/pynl/submit\_facet\_axis\_range.sh} \\
+The MLP in the published per-attribute setup (Section~\ref{sec:5.1}) & \texttt{core/baselines/learnvrf\_mlp.py} & \texttt{jobs/baselines/submit\_learnvrf\_mlp.sh} (job 12145072) \\
+Small to large by recursion (Appendix~\ref{sec:E.3}) & \texttt{core/pynl/row\_recursion.py} (v1), \texttt{row\_recursion\_v2.py}, \texttt{facet\_axis\_free.py}, \texttt{facet\_recursion.py} (v3), \texttt{facet\_recursion\_v4.py} & \texttt{jobs/pynl/submit\_row\_recursion.sh}, \texttt{submit\_row\_recursion\_v2.sh}, \texttt{submit\_facet\_axis\_free.sh}, \texttt{submit\_facet\_recursion.sh}, \texttt{submit\_facet\_recursion\_v4.sh} (jobs 12156002, 12156366, 12156191, 12156802, 12157447) \\
 Grokking (Appendix~\ref{sec:E.2}) & \texttt{data\_prep/arith\_big\_data.py}, \texttt{core/pynl/facet\_stream.py} & \texttt{jobs/pynl/submit\_arith\_big.sh}, \texttt{jobs/pynl/submit\_grok\_fold.sh}, \texttt{jobs/baselines/submit\_arith\_big.sh}, \texttt{jobs/baselines/submit\_grok\_small.sh} \\
 Plus and minus apart (RESULTS \S{}13) & \texttt{data\_prep/arith\_op\_data.py} & \texttt{jobs/pynl/submit\_arith\_op.sh} \\
 Checks on the data (Appendix~\ref{sec:B.4}) & \texttt{analysis/sanity\_checks.py} & no job file \\

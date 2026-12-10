@@ -330,6 +330,16 @@ scalings are outside it, as the Ch7 note suspected. **Checked.**
 
 ---
 
+**Camposampiero et al. (2025), I-RAVEN-X benchmark paper** (added 2026-12-07). Read: arXiv 2510.17496v2, abstract
+and Table 1 (HTML). Text-only prompts on I-RAVEN-X with rows of 10 and value ranges 100 and 1,000 (no range-50 column);
+DeepSeek R1 84.0 and 82.8, o3-mini (high) 82.4 and 80.6; GPT-4's numbers there repeat Hersche et al. (2024, Table 5).
+NeurIPS 2025 MATH-AI workshop. Cited in Section 5.1 for DeepSeek R1 only. **Checked** (page numbers not read).
+
+**ARLC's Table 2, the other rows** (2026-12-07, arXiv 2406.19121v3 HTML): PrAE 71.1 ± 2.1, Learn-VRF (replicated)
+79.5 ± 4.3, SCL 84.3 ± 1.1, GPT-3 86.5, MLP 87.1 (300k weights), NVSA 88.1 ± 0.4, ARLC 92.4 / 92.6 / 92.4. Cited in
+the literature table of Section 5.1. What each of those models is given is not stated in ARLC's table; see OPEN_ITEMS
+12a.
+
 ## 7. Every work cited, with its status
 
 "Details" means authors, title, year, venue and identifier. A claim marked "not re-read" was compared with the

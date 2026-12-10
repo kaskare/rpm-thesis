@@ -30,6 +30,7 @@ CITES = {
     ("Barrett et al.", "2018"): "barrett2018measuring", ("Battaglia et al.", "2018"): "battaglia2018relational",
     ("Bietti et al.", "2021"): "bietti2021sample", ("Boix-Adserà et al.", "2024"): "boixadsera2024when",
     ("Bronstein et al.", "2021"): "bronstein2021geometric", ("Camposampiero et al.", "2024"): "camposampiero2024towards",
+    ("Camposampiero et al.", "2025"): "camposampiero2025iravenx",
     ("Carpenter et al.", "1990"): "carpenter1990what", ("Chollet", "2019"): "chollet2019measure",
     ("Cohen and Welling", "2016"): "cohen2016group", ("Elesedy and Zaidi", "2021"): "elesedy2021provably",
     ("Finzi et al.", "2021"): "finzi2021residual", ("Gallier", "2011"): "gallier2011geometric",
@@ -214,7 +215,7 @@ def figure(line):
 
 def heading(line, appendix):
     level = len(line) - len(line.lstrip("#"))
-    text = re.sub(r"\s*\(draft, [\d-]+\)\s*$", "", line[level:].strip())
+    text = re.sub(r"\s*\(draft, [^)]*\)\s*$", "", line[level:].strip())
     m = re.match(r"Chapter (\d+)\. (.*)", text)
     if m:
         return [rf"\chapter{{{inline(m.group(2))}}}\label{{ch:{m.group(1)}}}", ""]

@@ -55,6 +55,19 @@ numbers come from.
 12. **Wang et al. (2023a) are credited as the reference check found** (`REFERENCE_CHECKS.md`, Section 2): the ceiling
     is their Theorem 4.3, applied to the answer relative to the moved input. Their equivariant theorem is for squared
     error and is not the one used.
+12a. **The literature table in Section 5.1 (added 2026-12-07).** Its I-RAVEN numbers are ARLC's Table 2 as read on
+    arXiv 2406.19121v3 (HTML) and agree with what RESULTS already listed. Two cells of the "given" column rest on
+    memory, not on the papers: NVSA as "pixels, rules programmed" and Learn-VRF as "attributes". Check them against
+    Hersche et al. (2023) and the Learn-VRF paper, or drop the column for those two rows. "Trained on" is a dash where
+    ARLC's table does not say.
+12b. **Section 5.5 is now written in the three-choice frame** (GNN B as a second implementation of the design, a
+    positive result), and Sections 1.2, 3.3 and 8.5 state the frame. Check that you are happy with that framing
+    before it spreads further.
+
+### Done since 23 November
+
+- **The number check** (2026-12-10, `docs/thesis/NUMBER_CHECK.md`): every decimal number of the drafts placed in the
+  results files in context or checked by hand; none wrong. Integers were not checked.
 
 ### Optional work
 

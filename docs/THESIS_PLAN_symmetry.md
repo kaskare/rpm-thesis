@@ -509,6 +509,13 @@ names n. Trained on rows of 3 (values 0–50, new data from IBM's generator), sc
      84.3 in ARLC's table and 95.0 in its own paper, so the table says where each number comes from.
    - I-RAVEN-X, from Hersche et al. (2024) and arXiv 2510.17496: ARLC learned and programmed, GPT-4, DeepSeek R1.
 5. Then, as planned before: the consistency check of every number, the LaTeX, the listening files.
+6. *Status 2026-12-07.* Items 1 to 4 of this list are in the drafts and the LaTeX (notes of 2026-12-07, "The thesis
+   text brought up to the final-phase results"): the frame in 1.2, 3.3, 5.5 and 8.5; the three seeds in Chapters 5
+   and 6; the knowledge demonstration as Section 7.9; the literature table in 5.1; the recursion as Appendix E.3.
+   Left: the consistency check of every number, the listening files, the Overleaf compile.
+7. *2026-12-10.* The number check is done (`docs/thesis/NUMBER_CHECK.md`): no wrong number found; the E.3 means went
+   into RESULTS §16 and one sentence of 7.10 now says which count it quotes. Left: the listening files, the Overleaf
+   compile, and the examiner's read of the whole draft.
 
 ### Order
 1. First day: submit item 3's runs; start building item 1; set up item 4's run.

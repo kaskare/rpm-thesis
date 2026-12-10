@@ -1,4 +1,4 @@
-# Chapter 8. Discussion and conclusion (draft, 2026-11-14)
+# Chapter 8. Discussion and conclusion (draft, 2026-11-14; three seeds, knowledge and recursion, 2026-12-07)
 
 ## 8.1 What a symmetry is worth
 
@@ -101,8 +101,10 @@ with the generator's own structure. Nothing here is a claim about the tests peop
 
 ## 8.5 What the lifted template contributes
 
-**Not accuracy.** A graph network in PyTorch with the same symmetries is within half a point of the facet model on
-I-RAVEN (Section 5.5). The gains reported in this thesis belong to the symmetries and to the graph.
+**Not accuracy.** A graph network in PyTorch built to the same design is 1.2 points behind the facet model on I-RAVEN
+over three seeds, close to the spread of its own seeds, and level with it at 1,000 and 3,000 training puzzles
+(Section 5.5). We count this as a positive result: the bias set by the three choices of Section 3.3 carries over to
+another framework, and the gains reported in this thesis belong to those choices, not to PyNeuraLogic.
 
 **A uniform way to state and prove a symmetry.** In the template, a symmetry is the absence of a name. One theorem
 covers every case, and each was confirmed on random weights to machine precision. The baseline's symmetries were
@@ -115,6 +117,13 @@ axis is also one line, and equivariant layers come with their own proofs.
 is a fact like any other, and rules with weights walk through it (Section 7.6). A graph network that passes messages
 along pairs needs extra nodes for the triples to do the same, as networks on hypergraphs or factor graphs have; in the
 template no change of architecture is needed.
+
+**Background knowledge that transfers by construction.** A value that no rule names has no weight of its own. The
+facet model with values as constants, trained on values up to 50, was grounded on values up to 100 and 1,000 with the
+same weights and lost nothing on the rules that keep the shift, and nothing at all with `plus` (Section 7.9). In a
+network that reads one-hot or thermometer codes, the inputs above the training range have weights that were never
+trained. A torch model with a convolution along the values would transfer as well; in the template the transfer
+follows from leaving the values unnamed, and needs no other machinery.
 
 **Recursion.** The `plus` facts need not be given as a table. Two rules without weights derive them from the zero and
 the successor of each value, u + 0 = u and u + (w + 1) = (u + w) + 1, and the model's outputs are then identical to
@@ -129,19 +138,22 @@ Background facts cost too: the `plus` facts grow with the square of the value ra
 
 ## 8.6 Limits
 
-- **One seed.** Most numbers are a single training run. Where two seeds exist they differ by 1 to 2 points.
-  Sum and midpoint at 100 and 600 puzzles have three, with standard deviations of 0.4 to 3.9 points for the
-  models of Sections 7.4 to 7.6. So do Chapter 6's comparisons with little data and the attributes at 6,000: standard
-  deviations of 0.2 to 2.7 points, and each seed's gain within 2 points of the mean gain (+14.2, +13.5, +6.3). The
+- **Seeds.** The main tables of Chapter 5 (every relational model and the MLP, at every amount of data), the
+  held-out rule, the copy links, the facet model with values as constants, sum and midpoint at 100 and 600 puzzles, and
+  Chapter 6's comparisons with little data have three seeds each. Standard deviations are 0.2 to 1.2 points for the
+  relational models on I-RAVEN, 0.4 to 3.9 for the models of Sections 7.4 to 7.6, and each seed's gain in Chapter 6 is
+  within 2 points of the mean gain (+14.2, +13.5, +6.3). The vision transformers, the black-box reasoner on the
+  recognizer's labels, the transposed puzzles and most ablations on rows of 3 are one run each. The
   vision transformer varies more: its gain from the exchange of rows is 8.6 to 28.0 points across three seeds. The first scaled model of Section 7.7 had two outcomes, 100% at one seed and about 20%
   at two, which went with whether its row descriptor carried the rule; with a descriptor that reads the steps it is at
   100% in six runs of six.
   The conclusions rest on effects of 10 to 60 points and on their direction, not on differences of a point or two;
-  the 0.4 points between the facet model and its PyTorch counterpart is not a result.
-- **The value axis is given the rules' primitives.** Its results are comparisons with itself. The symmetry on values,
-  the centre of Chapters 6 and 7, has not been built into a model that learns the rules from codes. With `plus` given,
-  learning sum is choosing a given relation, as in models with programmed rules, and the facts grow with the square of
-  the range: the value axis was not run on values up to 1,000.
+  the 1.2 points between the facet model and its PyTorch counterpart, close to the spread of their seeds, are not a ranking.
+- **The value axis is given the rules' primitives.** Its results are comparisons with itself. The symmetry on values
+  is also in the facet model of Section 7.9, which has none of those primitives and learns the other three rules with
+  it. With `plus` given, learning sum is choosing a given relation, as in models with programmed rules, and the facts
+  grow with the square of the range: the facet model with `plus` needed about 53 GB to score one checkpoint on values
+  up to 1,000, and its training on rows of 10 took 26 to 30 hours.
 - **One object per panel on I-RAVEN-X, and rows of 3 for the twins.** The orbit count was tested on tables of about
   1,250 rows. That it explains the difficulty of Arithmetic on rows of 10 is an inference.
 - **The count needs the rule's table, and describes one kind of learner.** It was made on finite tables, where the
@@ -152,8 +164,12 @@ Background facts cost too: the `plus` facts grow with the square of the value ra
   stands (Section 5.3). The pipeline is end to end at test time only, and its labels give it more supervision than the
   black-box transformer gets. A black-box reasoner given the same labels closes most of that gap only from 3,000
   puzzles per layout (Section 5.4).
-- **The fixed encoding.** Thermometer codes tie the facet model to the value range it was trained on, and the list of
-  attributes is given.
+- **The fixed encoding.** Thermometer codes tie the facet model to the value range it was trained on; the version
+  with values as constants is free of that (Section 7.9). The list of attributes is given in both.
+- **Row length.** No facet model answers rows of another length than it was trained on, not even those whose weights
+  do not depend on the length (Appendix E.1). Small templates that walk along a row without any average do: with the
+  rules written in, perfectly; with learned checks, 88% of rows of 20 after training on rows of 3, with one rule per
+  seed that decays with length (Appendix E.3).
 - **The I-RAVEN-X test pass came last.** The text reports puzzles 6300 to 7299, which were looked at throughout the
   work. Every final checkpoint of Chapters 5 to 7 was scored once on puzzles 8000 to 9999 only at the end, after an
   external review asked for it (Appendix D.6). The test numbers agree with the reported ones within sampling error,
@@ -180,7 +196,11 @@ Background facts cost too: the `plus` facts grow with the square of the value ra
    threshold, is already a soft thermometer code. The template has to lose its jump at zero first.
 4. **The value axis on grids.** Position slots as constants with the geometry of the grid as background facts, and
    the number of objects as a line of its own, where Progression on positions is a cyclic shift.
-5. **Learning the rule that derives addition.** The recursion of Section 8.5 is written by hand. Finding it would be
+5. **Small to large inside the main model.** The learned recursion of Appendix E.3 uses the facet model's kernel but
+   not its facets. Joining the two, with facet layers that pass messages only from left to right into the same local
+   checks, would test whether the full model can carry rows of 3 to rows of 20 as the small template does. Its remaining
+   decay, one rule per seed, suggests training on two short lengths first.
+6. **Learning the rule that derives addition.** The recursion of Section 8.5 is written by hand. Finding it would be
    learning the structure of a template, not its weights.
 
 ## 8.8 Conclusion
@@ -191,14 +211,16 @@ data helps. Both can be counted before training. In our experiments the trained 
 needed the counted amount of extra data where the models were otherwise equal, and came close to the counted saving
 once they could tell the orbits apart.
 
-In a lifted relational template these symmetries are declared by leaving things unnamed, and hold exactly. A model
-built this way generates the answers of I-RAVEN without the rules and without the candidates: 97.2% on the test
-split from object labels and 97.0% end to end behind an object recognizer, against 93.1% for a vision transformer
+In a lifted relational template a model's bias is set by three choices: what it names, what it leaves unnamed, and
+which background relations it adds. The symmetries of the second choice hold exactly, by one theorem. A model built
+this way generates the answers of I-RAVEN without the rules and without the candidates: 97.0% on the test split from
+object labels and 96.8% end to end behind an object recognizer (three seeds), against 93.1% for a vision transformer
 with six times the weights, and 90% against 16% when each layout has 300 training puzzles, end to end as from
-labels. The recognizer learns from labelled objects and the transformer from the answer alone. Given the same labels,
+labels. Given addition as background facts, the same model answers every puzzle of I-RAVEN-X with rows of 10, and
+keeps doing so on values twenty times larger than any it was trained on. The recognizer learns from labelled objects and the transformer from the answer alone. Given the same labels,
 a black-box transformer over the recognizer's output gets 19% from 300 puzzles per layout and needs about ten times the
-data to reach 90%, so where data is scarce the gap is the structure, not the labels. A graph network with the
-same symmetries does as well, so the credit goes to the structure and not to the framework.
+data to reach 90%, so where data is scarce the gap is the structure, not the labels. A graph network built to the
+same design comes within about a point, so the credit goes to the design and not to the framework.
 
 The assignment asked for symmetry-aware architectures that combine object recognition with priors on how objects
 compose, built on relational neural networks, and for an improvement over black-box vision. Chapters 3 and 4 give the

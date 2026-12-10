@@ -1,4 +1,4 @@
-# Abstract and Chapter 1 (draft, 2026-11-13)
+# Abstract and Chapter 1 (draft, 2026-11-13; three seeds, the three choices and knowledge, 2026-12-07)
 
 ## Abstract
 
@@ -8,12 +8,14 @@ deal of data: a vision transformer trained on I-RAVEN answers 19% of puzzles fro
 symmetry is worth to a relational model, and whether that can be known before training.
 
 The models are lifted relational neural networks in PyNeuraLogic, where a template of weighted rules is grounded into a
-different network for every puzzle. We prove that a template cannot tell apart constants it does not name, so a symmetry
-is built in by leaving the transformed things unnamed, and holds exactly for every setting of the weights. With this
-method we build a model that generates the missing panel from a graph of the puzzle's objects, without being given the
-rules or seeing the answer candidates. On the I-RAVEN test set it reaches 97.2% from object labels and 97.0% end to end
-behind an object recognizer trained on the labelled objects of every panel. The vision transformer, which is given the
-label of the answer only, reaches 93.1% with six times the weights. Given the same labels, a black-box transformer over
+different network for every puzzle. A template sets its inductive bias by three choices: what it names, what it leaves
+unnamed, and which background relations it adds. We prove that a template cannot tell apart constants it does not name,
+so a symmetry is built in by leaving the transformed things unnamed, and holds exactly for every setting of the
+weights. With this method we build a model that generates the missing panel from a graph of the puzzle's objects,
+without being given the rules or seeing the answer candidates. On the I-RAVEN test set it reaches 97.0% from object
+labels and 96.8% end to end behind an object recognizer trained on the labelled objects of every panel (three seeds).
+The vision transformer, which is given the label of the answer only, reaches 93.1% with six times the weights. A graph
+network in PyTorch built to the same design comes within about a point, so the result belongs to the design. Given the same labels, a black-box transformer over
 the recognizer's output needs about ten times the training puzzles to reach the 90% the facet model gets from 300 per
 layout.
 
@@ -25,7 +27,10 @@ learns sum from 100 puzzles. On the benchmark, removing the shift symmetry costs
 puzzles and 2 at 6,000. Counted before the runs, the symmetry between the attributes of an object is worth two to three times the
 training data, and the model without it needs that much more. A symmetry that conflicts with the data holds the model
 near the ceiling computed in advance. The counts bound what a network can reach; whether it gets there also depends on
-how it reads the puzzle, and the thesis reports where it falls short.
+how it reads the puzzle, and the thesis reports where it falls short. Inside the main model, values left unnamed solve
+the three rules that keep the shift on I-RAVEN-X with rows of 10, and addition given as background facts solves the
+fourth: it answers all unseen puzzles and 99.98% of test puzzles, and, trained on values up to 50, 99.97% of puzzles
+with values up to 1,000 without further training.
 
 **Keywords:** Raven's Progressive Matrices, inductive bias, symmetry, equivariance, lifted relational neural networks,
 graph neural networks, neuro-symbolic learning, sample efficiency
@@ -104,6 +109,15 @@ weights belong to the rules and are the same everywhere. Like a graph neural net
 shares its weights over a structure; unlike one, it lets the designer say which structure, rule by rule. Whatever a rule
 refers to only through a variable, it treats alike. So in a template a symmetry is a decision about what to name.
 
+More generally, a template sets a model's inductive bias by three choices (Section 3.3). What it names is the
+structure: here a node for every attribute of every object. What it leaves unnamed is the symmetry: rows, components
+or attributes that no rule tells apart. Which background relations it adds is the knowledge: facts such as `plus`,
+which give the model a relation it would otherwise have to learn, and can give it a symmetry that its training data
+never shows. The thesis gives one demonstration of each: the structure on I-RAVEN and its demand for data (Chapter 5),
+symmetry on a rule held out from training and on a shortcut the generator leaves open (Chapter 6), and knowledge on
+the sums of I-RAVEN-X and on values larger than any seen in training (Chapter 7). A graph network makes the same
+choices in another form, and we treat it as another implementation of the design, not as a rival.
+
 Our claim is that the worth of such a decision can be computed. A symmetry merges the inputs it maps onto one another
 into orbits, and a model that has the symmetry built in must treat all inputs of an orbit alike. If the rule to be
 learned treats them alike too, the model has only as many things to learn as there are orbits, and the number of orbits
@@ -124,8 +138,8 @@ order the values, for instance, leave only the shifts. The symmetry is exact and
 which we confirm on random weights to about 10⁻¹⁶. With this method we build the facet model (Chapter 4), a graph for
 each puzzle with one node per attribute of each object. It generates a description of the missing panel and only then
 picks the closest candidate, so it is never told the rules and never sees the candidates, and the shortcut above is
-closed by construction. On the I-RAVEN test set it answers 97.2% of puzzles from ground-truth object labels, and 97.0%
-end to end, when a recognizer built on the same transformer as our black-box baseline names the objects of every panel,
+closed by construction. On the I-RAVEN test set it answers 97.0 ± 0.3% of puzzles from ground-truth object labels,
+and 96.8 ± 0.3% end to end (three seeds), when a recognizer built on the same transformer as our black-box baseline names the objects of every panel,
 the candidates' included (Chapter 5). On the same test puzzles the black-box transformer reaches 93.1%, with six times
 the weights of the whole pipeline. The two are not given the same supervision: the recognizer learns from the labelled
 objects of every panel, the transformer from the label of the answer only. Given the same labels, a plain transformer
@@ -167,13 +181,22 @@ puzzles or on 6,000. And a model that names
 what it should not, here the position of a panel, learns a shortcut through it: after the two complete rows are
 exchanged, its accuracy on puzzles with a Distribute rule falls from 98.3% to 39.5%, while the symmetric version is unchanged.
 
+**Knowledge as a background relation, in the main model.** The same two choices that Chapter 7 prices on small
+templates were made inside the facet model on I-RAVEN-X with rows of 10 (Section 7.9). Leaving the values unnamed
+solves Constant, Progression and Distribute exactly at every seed, where thermometer codes left Distribute at 23%, and
+holds sums at 10%, as the shift predicts. Adding `plus` as background facts gives every rule: 100% on unseen puzzles,
+99.98% on test, three seeds. Because no value has a weight of its own, the checkpoints trained on values up to 50 were
+grounded on values up to 100 and 1,000 and lost nothing, as predicted in writing before they were scored. This is the
+price of knowledge, not a way of learning arithmetic, and the thesis says so where it reports it.
+
 ### 1.4 What the thesis does not claim
 
 It does not present the best solver of Raven's matrices. The facet model is the demonstration that the method yields a
 working model, not the result.
 
-It does not claim that PyNeuraLogic makes a model more accurate. A graph neural network written in PyTorch with the same
-symmetries reaches 96.8% on the I-RAVEN test set, against the facet model's 97.2%. The gains reported here belong to the symmetries.
+It does not claim that PyNeuraLogic makes a model more accurate. A graph neural network written in PyTorch to the same
+design reaches 95.8 ± 1.1% on the I-RAVEN test set, against the facet model's 97.0 ± 0.3%, and the two are level at
+1,000 and 3,000 training puzzles. The gains reported here belong to the design, not to the framework.
 What the lifted template adds is that a symmetry is declared, not engineered, and that one proof covers every symmetry
 built this way.
 
@@ -192,8 +215,8 @@ scratch. At the same amount of data, three published architectures for these puz
 to 91% when retrained under one protocol, and 95 to 98% as their authors report them (Małkiński and Mańdziuk, 2025a).
 They pick among the candidates, where ours generates the answer. Section 5.1 sets the numbers side by side.
 
-The comparisons with little data in Chapters 6 and 7 have three seeds; most other numbers come from a single training
-run, and the text says which.
+The main tables, the comparisons with little data in Chapters 6 and 7, and the knowledge experiment of Section 7.9 have
+three seeds; the vision transformers and some ablations are single runs, and the text says which.
 
 ### 1.5 The assignment
 
@@ -211,8 +234,9 @@ and symmetry as inductive bias. Chapter 3 gives the theory: the renaming theorem
 the three kinds of symmetry, and the orbit count. Chapter 4 describes the task, the data, the recognizer, the facet
 model and the baselines. Chapter 5 reports the solver's accuracy, with labels and end to end, against the baselines.
 Chapter 6 measures what a matched symmetry buys and what a broken or wrong one costs. Chapter 7 is the study of sum and
-midpoint. Chapter 8 discusses where the priors come from, what is specific to lifted templates, and the limits of the
-work.
+midpoint, and ends with the same knowledge inside the facet model and its transfer to larger values. Chapter 8
+discusses where the priors come from, what is specific to lifted templates, and the limits of the work. Appendix E.3
+reports templates that carry what they learn on rows of 3 to rows of 20.
 
 ---
 

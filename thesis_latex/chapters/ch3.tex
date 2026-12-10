@@ -2,7 +2,7 @@
 
 This chapter holds the theory of the thesis. Its first half explains how a symmetry gets into a lifted template and why it then holds exactly. A template cannot tell apart constants that it does not name (Sections~\ref{sec:3.1} and \ref{sec:3.2}). What the template names and which background facts it is given decide, together, which group the model has (Section~\ref{sec:3.3}). The same theorem shows two different ways of taking a symmetry out again (Section~\ref{sec:3.4}). Section~\ref{sec:3.5} sorts symmetries by what they do to the puzzles a generator produces. The second half puts a price on a symmetry before any training: the data it saves and the ceiling it sets (Sections~\ref{sec:3.6} and \ref{sec:3.7}).
 
-None of the proofs is long. What the chapter adds is that every statement is tied either to a check that needs no training or to a count that was made before the runs of Chapters~\ref{ch:6} and \ref{ch:7}.
+None of the proofs is long. What the chapter adds is that every statement is tied either to a check that needs no training or to a count that was made before the runs of Chapters~\ref{ch:6} and \ref{ch:7}. Section~\ref{sec:3.3} also states the frame of the thesis: a template sets a model's inductive bias by three choices, what it names, what it leaves unnamed and which background relations it adds, and Chapters~\ref{ch:5}, \ref{ch:6} and \ref{ch:7} demonstrate one each.
 
 \section{Templates, samples and renamings}\label{sec:3.1}
 
@@ -40,6 +40,16 @@ Three remarks.
 \textbf{The checks.} Every built-in symmetry claimed in this thesis was also checked numerically, without training. With random weights, several draws and unseen puzzles, the output on the transformed puzzle is compared with the renamed output on the original (\texttt{core/pynl/facet\_symmetry\_check.py}, and the \texttt{--check-shift} and \texttt{--check-scale} options of \texttt{core/pynl/value\_axis.py}). Where the theorem applies, the largest difference lies between 0 and 10⁻¹⁵, the size of a change in the order of a floating-point sum. Where the template names a constant that the transformation moves, the output changes by 0.4 to 1.0. Sections~\ref{sec:3.3} and \ref{sec:3.4} give the individual numbers.
 
 \section{What is named, and what the background facts keep}\label{sec:3.3}
+
+The theorem turns the design of a template into three choices, and the rest of the thesis is organised by them.
+
+\begin{enumerate}
+\item \textbf{What the template names: the structure.} Which things become constants of their own and which relations join them. The facet model names a node for every attribute of every object, much as a graph network would, and this choice decides what the model can tell apart at all. Chapter~\ref{ch:5} shows what it is worth on I-RAVEN, chiefly when data is scarce.
+\item \textbf{What it leaves unnamed: the symmetry.} Every constant that no rule writes can be renamed without changing the output, so leaving a thing unnamed builds in every exchange of it with its kind. Chapter~\ref{ch:6} measures what such a symmetry buys and what a wrong one costs.
+\item \textbf{Which background relations it adds: the knowledge.} Facts such as \texttt{next}, \texttt{off} or \texttt{plus} say how the constants relate. They narrow the group of the second choice, and they can give the model a symmetry that the training data does not show it, or a piece of knowledge, such as addition, that it would otherwise have to learn. Chapter~\ref{ch:7} measures this on sums.
+\end{enumerate}
+
+A graph network makes the same three choices, in its graph, in which node features it leaves out, and in which edges it adds. A template states them in its rules and facts, and the theorem says what each one implies for the model's symmetry. The rest of this section shows how the second and third choices interact.
 
 The two conditions of the theorem are two places to put a symmetry. The rules decide which constants are named, and the background facts decide which renamings map a sample onto itself. Together they fix the group of the model: the renamings that leave every named constant in place and keep every background fact true. Adding a background relation can only make this group smaller, because each new fact is one more thing a renaming must keep. The background facts are therefore where a lifted template chooses its group, in the way that the choice of domain fixes the group of a convolutional or a graph network (Section~\ref{sec:2.4}).
 

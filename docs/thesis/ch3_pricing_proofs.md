@@ -1,4 +1,4 @@
-# Chapter 3. Symmetry in a lifted template (draft, 2026-11-23)
+# Chapter 3. Symmetry in a lifted template (draft, 2026-11-23; the three choices, 2026-12-07)
 
 This chapter holds the theory of the thesis. Its first half explains how a symmetry gets into a lifted template and
 why it then holds exactly. A template cannot tell apart constants that it does not name (Sections 3.1 and 3.2).
@@ -8,7 +8,9 @@ sorts symmetries by what they do to the puzzles a generator produces. The second
 before any training: the data it saves and the ceiling it sets (Sections 3.6 and 3.7).
 
 None of the proofs is long. What the chapter adds is that every statement is tied either to a check that needs no
-training or to a count that was made before the runs of Chapters 6 and 7.
+training or to a count that was made before the runs of Chapters 6 and 7. Section 3.3 also states the frame of the
+thesis: a template sets a model's inductive bias by three choices, what it names, what it leaves unnamed and which
+background relations it adds, and Chapters 5, 6 and 7 demonstrate one each.
 
 ## 3.1 Templates, samples and renamings
 
@@ -78,6 +80,24 @@ change in the order of a floating-point sum. Where the template names a constant
 output changes by 0.4 to 1.0. Sections 3.3 and 3.4 give the individual numbers.
 
 ## 3.3 What is named, and what the background facts keep
+
+The theorem turns the design of a template into three choices, and the rest of the thesis is organised by them.
+
+1. **What the template names: the structure.** Which things become constants of their own and which relations join
+   them. The facet model names a node for every attribute of every object, much as a graph network would, and this
+   choice decides what the model can tell apart at all. Chapter 5 shows what it is worth on I-RAVEN, chiefly when
+   data is scarce.
+2. **What it leaves unnamed: the symmetry.** Every constant that no rule writes can be renamed without changing the
+   output, so leaving a thing unnamed builds in every exchange of it with its kind. Chapter 6 measures what such a
+   symmetry buys and what a wrong one costs.
+3. **Which background relations it adds: the knowledge.** Facts such as `next`, `off` or `plus` say how the constants
+   relate. They narrow the group of the second choice, and they can give the model a symmetry that the training data
+   does not show it, or a piece of knowledge, such as addition, that it would otherwise have to learn. Chapter 7
+   measures this on sums.
+
+A graph network makes the same three choices, in its graph, in which node features it leaves out, and in which edges it
+adds. A template states them in its rules and facts, and the theorem says what each one implies for the model's
+symmetry. The rest of this section shows how the second and third choices interact.
 
 The two conditions of the theorem are two places to put a symmetry. The rules decide which constants are named, and
 the background facts decide which renamings map a sample onto itself. Together they fix the group of the model: the

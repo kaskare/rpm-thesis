@@ -1,4 +1,4 @@
-# Chapter 6. What a symmetry buys and what a wrong one costs (draft, 2026-11-14)
+# Chapter 6. What a symmetry buys and what a wrong one costs (draft, 2026-11-14; three seeds, 2026-12-07)
 
 Cells are matched % with exact % in brackets, on unseen puzzles, one seed unless marked.
 
@@ -131,15 +131,17 @@ Progression, and scored how often the size is generated exactly on unseen puzzle
 
 | model | pair held out | pair in training (3,000 puzzles) |
 |---|---|---|
-| facet model | **87.7** | 89.9 |
-| attribute GNN B, symmetric | **84.1** | 89.4 |
+| facet model, 3 seeds | **88.6 ± 1.0** | 89.1 ± 0.7 |
+| attribute GNN B, symmetric, 3 seeds | **84.7 ± 0.6** | 87.4 ± 1.8 |
 | attribute GNN A, the same with labels | 42.3 | 85.9 |
 | object GNN | 20.6 | 83.2 |
 | MLP | 19.7 | 68.0 |
 | ViT, width 224 | 18.5 | 48.9 |
 
 The models that cannot tell size from colour apply to size what they learned about Progression on colour and type,
-and lose 2 to 5 points. The labelled model A, which matched B everywhere in Section 6.3, loses 44. The data could
+and lose 0.5 ± 1.5 (facet model) and 2.7 ± 2.4 points (GNN B) over three seeds, within the spread of their seeds. The
+held-out runs see about 4,000 puzzles per layout, between the 3,000 and the 6,000 of the references; against 6,000 the
+two lose 2.1 and 1.6 points. The labelled model A, which matched B everywhere in Section 6.3, loses 44 (one seed). The data could
 teach A that the attributes behave alike only where it showed them behaving alike. Here exact invariance is the whole
 difference between two models with the same sharing.
 
@@ -169,18 +171,19 @@ without it is free to learn something that holds only on what the generator prod
 Copy links show this. They let the model pass a context panel's value straight to the output, which suits Constant and
 Distribute, whose answers are values of the context. With a gate per panel, the model can tell the panels apart.
 
-| I-RAVEN-X, rows of 10, values 0–50 | as generated | rows 1 and 2 exchanged |
+| I-RAVEN-X, rows of 10, values 0–50, 3 seeds | as generated | rows 1 and 2 exchanged |
 |---|---|---|
-| copy links, a gate per panel | **97.8** | about 60 |
-| copy links, gates computed from content | 94.9 | 94.9, identical |
-| plain facet model | 87.4 ± 1.8 (3 seeds) | identical |
+| copy links, a gate per panel | **97.7 ± 0.6** | 60.0 / 58.8 / 59.9 |
+| copy links, gates computed from content | 93.7 ± 1.3 | identical |
+| plain facet model | 87.4 ± 1.8 | identical |
 
-The model with a gate per panel has the highest score on the generated puzzles and loses 38 points when the rows are
-exchanged. On puzzles with a Distribute attribute it falls from 98.3 to 39.5. In the generated data a Distribute row is
+The model with a gate per panel has the highest score on the generated puzzles and loses 38 points at every seed when
+the rows are exchanged. On puzzles with a Distribute attribute it falls from 98.3 to 39.5. In the generated data a Distribute row is
 the first row moved by one step, so the value that the third row lacks always stands at the same place in the first
-two, and the gates learned to fetch it from that address. They did not learn the rule. Gates computed from the content
-of a panel cannot name an address; that model gives up 2.9 points on the generated puzzles and answers the exchanged
-ones identically.
+two, and the gates learned to fetch it from that address. They did not learn the rule: on Distribute the exact score
+after the exchange is about 1% at the two seeds where it was scored. Gates computed from the content of a panel cannot name an address; that
+model gives up 4 points on the generated puzzles and answers the exchanged ones identically. On the test range the
+two score 96.7 ± 0.5 and 93.7 ± 1.9.
 
 The gain of copy links is real information and not just extra connections: a control with the same links wired to the
 wrong puzzle's panels gains 1.9 points where the proper links gain 12.4.
@@ -281,12 +284,12 @@ data is far ahead of it.
 |---|---|---|
 | maps them to equally likely puzzles with the corresponding answer | saves data, by up to the size of the group; nothing at full data | +14 (group of 2, 3 seeds) to +61 points (about 50) at 100 puzzles; −0.1 to +6 at 6,000; counted: without the components' symmetry exactly twice the puzzles (88.1 at 200 against 88.0 at 100) |
 | the same, but the model only shares weights and is not invariant | no loss on puzzles like the training ones | within 1.5 points of the invariant model (3 seeds) |
-| | a loss on what training never showed | 42.3 against 84.1 on a held-out rule and attribute |
-| maps them to valid puzzles the generator never produces | no loss on the right solution; closes a shortcut | 94.9 unchanged against 97.8 → 60 under the exchange |
+| | a loss on what training never showed | 42.3 against 84.7 ± 0.6 on a held-out rule and attribute |
+| maps them to valid puzzles the generator never produces | no loss on the right solution; closes a shortcut | 93.7 unchanged against 97.7 → 60 under the exchange (3 seeds) |
 | | where the rule ignores the order, a gain on that rule | Arithmetic exact 39.6 against 20.7 (test: 36.0 against 20.9); matched 94.2 against 87.4 at 6,000 (3 seeds) |
 | maps them out of the valid puzzles | no ceiling, a cost in data | 98.6 against 99.2 at 6,000; 92.1 against 95.1 at 600 |
 | maps them to valid puzzles with another answer | a ceiling, counted in advance | about half of the values, at 600 puzzles and at 6,000 |
 
-Every row came out on the side predicted. The sizes are single runs, and Chapter 8 lists what that leaves open. The
+Every row came out on the side predicted. Most sizes have three seeds; the rest are single runs, and Chapter 8 lists what that leaves open. The
 next chapter tests the first and the last row of this table on one model with two rules, where the prediction is a
 number.

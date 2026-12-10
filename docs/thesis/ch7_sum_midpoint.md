@@ -11,7 +11,8 @@ and caps the model on the other, and both amounts are computed before training.
 
 The question came from the benchmark. Arithmetic is the rule every model that learns from data finds hardest on
 I-RAVEN-X (Section 5.7). Is that because a sum is a hard function, because its table is large, or because the models
-lack the right symmetry for it?
+lack the right symmetry for it? Sections 7.1 to 7.8 answer it on small templates built for the purpose, and Section 7.9
+makes the same two choices, the shift and `plus`, inside the facet model on the benchmark itself.
 
 ## 7.1 Two rules of one form
 
@@ -236,8 +237,8 @@ of its group, which left 50 orbits to learn; `plus` gives sum everything, which 
 network learns is when to use it and how to read the result. Learning sum then becomes choosing and reading a given
 relation, much as in models with programmed rules, PrAE (Zhang et al., 2021) and ARLC (Camposampiero et al., 2024).
 The section measures the price of that knowledge, not a way of learning arithmetic. It also has a cost in size: there is
-one `plus` fact per pair of values, so their number grows with the square of the value range, and the value axis was
-not run on I-RAVEN-X's range of 1,000. The general statement is this: the more of a rule's group is built in, the fewer
+one `plus` fact per pair of values, so their number grows with the square of the value range. The value axis was
+not run on I-RAVEN-X's range of 1,000; the facet model of Section 7.9 was, at about 53 GB per checkpoint. The general statement is this: the more of a rule's group is built in, the fewer
 orbits are left to learn, and at one orbit the rule has been given.
 
 The same switch on the benchmark's own Arithmetic, in puzzles where the four rules are mixed:
@@ -466,13 +467,71 @@ Which rung a model should start from is not something the count decides. Models 
 the representation start from the upper rungs (Section 2.5). A template that treats values as constants starts at the
 bottom, and this chapter measured what each step up costs it.
 
-## 7.9 What the experiment shows, and its limits
+## 7.9 The same knowledge inside the main model
+
+Everything above was measured on small templates built for the purpose. The last step is to make the same two choices
+in the model of Chapters 5 and 6 and to see whether they behave as the count says. We took the facet model with column
+roles (Section 6.6) and changed only how it reads values. Each value becomes a constant, and the thermometer code
+becomes a kernel along the values, with one learned vector per offset from −2 to 2. The facets, the messages between
+column roles, the row relation and the answer are the facet model's, now written once per value with the same weights.
+The answer is a score for every value and a softmax over them. Nothing else of the value axis comes along: no given
+sums, no count of distinct values, no other feature in the shape of a rule. This model was then trained twice on rows
+of 10 with values 0–50, at three seeds each: once as it is, and once with `plus` facts that its learned rules may walk
+through, as in Section 7.6. The first leaves the values unnamed and so has the common shift built in; the second adds
+the relation that sum needs. With random weights and without `plus`, moving every value of an attribute by the same
+amount moves the output by the same amount, to 10⁻¹⁶ (Section 3.3).
+
+| rows of 10, values 0–50, three seeds | weights | matched (exact) | Constant / Progression / Distribute / Arithmetic exact |
+|---|---|---|---|
+| column roles, thermometer codes (Section 6.6) | 288k | 94.2 ± 0.2 (27.6 ± 2.0) | 97.5 / 92.8 / 22.9 / 39.6 |
+| values as constants | 277k | 86.6 ± 0.8 (59.3 ± 0.2) | 100 / 100 / 100 / 10.3 ± 0.3 |
+| values as constants, with `plus` | 359k | **100.0 (100.0)** | 100 / 100 / 100 / 100 |
+| the same, on the test range | 359k | 99.98 ± 0.03 (100.0) | 100 / 100 / 100 / 100 |
+
+Both rows behave as the twins predict. With the shift built in, the three rules that keep their answer under the shift
+are solved at every seed, Distribute included, which the codes left at 23%. Arithmetic falls to 10%, the level of the
+value axis without `plus` (11.1%), so that split comes from the shift and not from the value axis's extra features.
+With `plus`, every rule is exact on every unseen and every test puzzle, at every seed, from the first epoch at which
+the model was scored. As in Section 7.6, the relation hands over most of the rule. What the network learns is to use
+the walk through `plus` on Arithmetic rows and not on the others, and how to read where it ends.
+
+**Larger values.** A value left unnamed has no weight of its own, so the template can be grounded on any range of
+values with the weights it learned on 0–50. Before scoring, we counted what is new at larger ranges and wrote down
+predictions per rule. Two values meet in the network only if their windows of ±2 overlap, so without `plus` the model
+cannot tell how large a gap above 4 is. An attribute whose gaps can be squeezed into 0–50 is then a renaming of one it
+was trained on, and must be answered the same way; with random weights this held for every one of 102 attributes
+tested. Every Constant and Distribute attribute at 0–100 and 0–1000 is such a renaming, and so is about half of
+Progression at 0–1000. Every offset and every step that occurs at the larger ranges also occurs at 0–50, so no weight
+is untrained there. The checkpoints were then scored on values 0–100 and 0–1000 without any training:
+
+| trained on 0–50, three seeds | 0–50 | 0–100 | 0–1000 |
+|---|---|---|---|
+| without `plus`, matched (exact) | 86.6 (59.3) | 83.5 (60.3) | 72.2 (56.9) |
+| without `plus`, Constant / Progression / Distribute | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 |
+| without `plus`, Arithmetic exact; predicted | 10.3 | 6.7; 5 to 9 | 0.6; 1 to 5 |
+| with `plus`, matched (exact) | 100.0 (100.0) | 100.0 (100.0) | 99.97 ± 0.06 (100.0) |
+| with `plus`, every rule exact; predicted | 100 | 100; at least 99 | 100; at least 95 |
+
+Every prediction held except one: without `plus`, Arithmetic at 0–1000 came in under the predicted range, at 0.6. The
+three rules that have the shift transfer without a point lost, and with `plus` the sums do too, because the walk
+computes a sum at any range with the same two learned matrices. The facet model with thermometer codes cannot be run
+on the larger ranges at all: the bits above 50 were never trained. Matched falls without `plus` while exact does not,
+because a wider range spreads the model's probability over more values that are near the answer.
+
+Two cautions belong with these numbers. The transfer to larger values is not a property that only a lifted template
+can have. A torch model with a convolution written along an axis of values would have it too, and the claim is that
+the template states it by leaving the values unnamed, with no extra machinery. And the 100% with `plus` is the price of
+the knowledge, as in Section 7.6, not a measure of learning arithmetic: the grounding computes the sum, and the network
+learns when to ask for it. The cost is in memory. Scoring one checkpoint on values up to 1,000 took about four hours and
+53 GB, because there is a `plus` fact for every pair of values.
+
+## 7.10 What the experiment shows, and its limits
 
 **What it shows.** A symmetry prior is not good or bad in itself. The same convolution is worth an order of magnitude
 of data on midpoint and costs nearly everything on sum. Its worth belongs to the pair of model and rule, and for this
 pair it was computed before training: 50 orbits in place of 1,250 rows on one side, a ceiling of 7.9% on the other.
-The trained networks sat at the ceiling, came close to the saving (59.9% against the count's 74.8% at 100
-puzzles, 91.0% against 98.7% at 600, and 98.3% once the row descriptor read the steps), and, as their weights per
+The trained networks sat at the ceiling, came close to the saving (59.9% against the 74.8% the count expects at
+100 puzzles, 91.0% against 98.7% at 600, and 98.3% once the row descriptor read the steps), and, as their weights per
 offset imply, got no row the count did not allow. Section 7.8 puts the same statement
 on one scale: from weights per value to the linear form, each piece of built-in knowledge leaves less to learn, down
 to nothing.

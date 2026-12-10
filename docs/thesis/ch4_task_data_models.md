@@ -208,6 +208,15 @@ almost perfectly, and that says little, since the hard part was handed to it. We
 only with itself: shared weights against weights per value, and with `plus` against without. In one variant the given
 sums are removed and only the `plus` facts are kept, so that learned rules have to use them (Chapter 7).
 
+**Values as constants inside the facet model** (Section 7.9). The value axis's one idea moved into the facet model
+with column roles, and nothing else of it. Each value is a constant, and the thermometer code is replaced by a kernel
+along the values, `off(U, V, k)` for k from −2 to 2, with one learned vector per offset. The facets, the role-pair
+messages, the row relation and the answer are those of the facet model, written once per value with the same weights;
+the answer is a score per value and a softmax over them. A facet takes messages only at the values in its own window,
+which keeps the grounding to about 26 MB a puzzle. It is run without and with `plus` facts used by learned rules
+(277k and 359k weights, against 288k for column roles), on rows of 10 only, since every I-RAVEN-X panel holds one
+object in the centre. Because no rule names a value, the same weights can be grounded on any value range.
+
 ## 4.6 Baselines
 
 Every baseline is trained on the facet model's task: the same puzzles and splits, the same target description, the

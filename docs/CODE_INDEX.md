@@ -114,7 +114,7 @@ Options of `bench_hub_grounding.py --template facet`:
 | `docs/thesis/*.md` | The chapter drafts, the abstract with Chapter 1, and the appendices (Markdown, the source until the LaTeX is frozen). `OPEN_ITEMS.md`: what is left for the author; `REFERENCE_CHECKS.md`: how every citation was checked. |
 | `thesis_latex/md2tex.py` | Converts the drafts into `thesis_latex/chapters/*.tex` for the ctuthesis class (citations through its table `CITES`, references to sections and figures as `\ref`, hand fixes in `POST`). `thesis_latex/main.tex` holds the front matter; `references.bib` is a copy of `docs/thesis/references.bib`. Compile on Overleaf with pdfLaTeX and BibTeX. |
 | `analysis/thesis_figures.py` | Draws the thesis figures into `docs/figures/` (PDF and PNG), with matplotlib only; the data-factor plot reads its numbers from RESULTS §7. |
-| `analysis/thesis_number_check.py` | Lists numbers in the drafts that the results files do not contain, to be checked by hand. |
+| `analysis/thesis_number_check.py` | Lists the decimal numbers in the drafts that the results files do not account for in context (with another number of the same line or two nearby words), then the notes, then arithmetic on the paragraph; to be checked by hand. Verdicts of 2026-12-10: `docs/thesis/NUMBER_CHECK.md`. |
 | `red_team/thesis.md` | An examiner's objections to the drafts, and whether the text answers each. |
 
 ## How the files connect
