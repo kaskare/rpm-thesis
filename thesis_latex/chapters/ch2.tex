@@ -2,7 +2,7 @@
 
 This chapter gives the background that the rest of the thesis relies on. It describes the puzzles (Section~\ref{sec:2.1}), the two kinds of networks we use (Sections~\ref{sec:2.2} and \ref{sec:2.3}), and what is known about symmetry in learning (Section~\ref{sec:2.4}). It then reviews earlier solvers (Section~\ref{sec:2.5}) and says where our work differs (Section~\ref{sec:2.6}).
 
-\section{Raven's Progressive Matrices and synthetic benchmarks}\label{sec:2.1}
+\section{The puzzles}\label{sec:2.1}
 
 \textbf{The original test.} A Raven's Progressive Matrix shows eight panels in three rows and three columns, with the bottom right place empty. The figures follow hidden rules along the rows, and the test-taker picks the missing panel from eight candidates~\cite{raven1938progressive,carpenter1990what}. We call the eight visible panels the \emph{context}. Rows 1 and 2 are the \emph{complete rows}, and row 3, with the gap, is the \emph{question row}.
 
@@ -56,7 +56,7 @@ One detail of the generator will matter in Section~\ref{sec:6.5}. For rows of te
 
 A graph neural network (GNN) keeps a vector of numbers, its state, for every node of a graph. In each layer every node collects messages from its neighbours, adds or averages them, and updates its own state with a learned function~\cite{zhou2020graph}. All nodes use the same learned functions. Two useful properties follow. The network can process graphs of any size, so one model handles puzzles with one object or with nine. And the numbering of the nodes does not matter: if we permute the nodes, the outputs are permuted in the same way. A GNN is \emph{permutation equivariant}. \citet{battaglia2018relational} describe this as the assumption that entities and their relations matter, and that the order in which they are listed does not.
 
-Everything else is up to the designer. What is a node: a whole object, or one attribute of an object? Which nodes are connected? And what does each node know about itself? The last question is important for this thesis. If a node is told ``I am in row 1'' or ``I am a size'', the network can treat rows or attributes differently, although all nodes still share their weights. If it is told only relative facts, such as ``this node is in my row'', the network cannot make the difference. Two of our baselines differ in exactly this point (Section~\ref{sec:4.6}).
+Everything else is up to the designer. What is a node: a whole object, or one attribute of an object? Which nodes are connected? And what does each node know about itself? The last question is important for this thesis. If a node is told ``I am in row 1'' or ``I am a size'', the network can treat rows or attributes differently, although all nodes still share their weights. If it is told only relative facts, such as ``this node is in my row'', it cannot. Two of our baselines differ in exactly this point (Section~\ref{sec:4.6}).
 
 Standard GNNs pass messages between pairs of nodes. A relation between three things, such as $u + w = v$, needs an extra node or a more general kind of graph.
 
@@ -82,9 +82,9 @@ It says that the state \texttt{h} of a thing \texttt{X} is computed from the sta
 
 \textbf{PyNeuraLogic.} We use PyNeuraLogic, the Python interface to the Java framework NeuraLogic. It grounds every training puzzle once and keeps all the resulting networks in memory, on the CPU and not on a GPU. Memory is therefore the main cost (Section~\ref{sec:5.8}).
 
-\section{Symmetry as inductive bias}\label{sec:2.4}
+\section{What symmetry does for learning}\label{sec:2.4}
 
-\textbf{Learning needs assumptions.} Without any assumption about the solution, no method can say anything about cases it has not seen~\cite{mitchell1980need}. Averaged over all conceivable tasks, every method is equally good on unseen cases~\cite{wolpert1996lack}. A learner does well only when its assumptions fit the task. The disagreement described in Section~\ref{sec:1.1}, between general methods~\cite{sutton2019bitter} and explicit structure~\cite{lake2017building,marcus2018deep}, is about how many assumptions one should make.
+\textbf{Learning needs assumptions.} Without any assumption about the solution, no method can say anything about cases it has not seen~\cite{mitchell1980need}, and averaged over all conceivable tasks, every method is equally good on unseen cases~\cite{wolpert1996lack}. A learner does well only when its assumptions fit the task. The disagreement described in Section~\ref{sec:1.1}, between general methods~\cite{sutton2019bitter} and explicit structure~\cite{lake2017building,marcus2018deep}, is about how many assumptions one should make.
 
 \textbf{Invariance and equivariance.} A symmetry is a transformation $g$ of the input for which we know what happens to the answer. A model $f$ is \emph{invariant} to $g$ if the output does not change, $f(g \cdot x) = f(x)$. An example is the exchange of the two complete rows, which leaves the missing panel as it is. The model is \emph{equivariant} if the output changes in the corresponding way, $f(g \cdot x) = g \cdot f(x)$. If all values grow by ten, for instance, the predicted value grows by ten as well. We say that a symmetry is \emph{built in} if this holds for every setting of the weights, and \emph{learned} if a model comes close to it only through training.
 
@@ -96,7 +96,7 @@ Many successful networks can be described by their built-in symmetries~\cite{bro
 
 \textbf{Knowledge beyond symmetry.} \citet{xu2020what} and \citet{xu2021how} show that networks learn an algorithm from fewer examples, and extend it further, when their parts match the steps of that algorithm. We see the same effect when we supply a model with addition facts (Chapter~\ref{ch:7}). Finally, our analysis of value shifts has a counterpart in the theory of measurement~\cite{stevens1946theory}. On an \emph{interval scale}, such as temperature in degrees Celsius, the zero is a convention. Differences between two temperatures are meaningful, but their sum is not. A combination $c = pa + qb$ is independent of the choice of zero exactly when $p + q = 1$~\cite{baez2009torsors}, \cite[Lemma 2.2.1]{gallier2011geometric}. This holds for the midpoint of two numbers ($p = q = \tfrac{1}{2}$) and not for their sum ($p = q = 1$).
 
-\section{Neural and neuro-symbolic RPM solvers}\label{sec:2.5}
+\section{Earlier solvers}\label{sec:2.5}
 
 \textbf{From images to a choice.} The first neural solvers take all sixteen panels and output one of the eight candidates. WReN~\cite{barrett2018measuring} compares pairs of panels. \citet{zhuo2020solving}, the reference named in the assignment of this thesis, stack all panels into one image with sixteen channels and classify it with a ResNet. With pre-training this reaches 86.3\% on the original RAVEN, where the flaw in the candidates probably helps, and it loses 17–19 points on layouts it has not seen. Their variant without labels reaches 28.5\%. Later networks contain more knowledge about the task. CoPINet contrasts the candidates~\cite{zhang2019learning}, SRAN works through rows and panels in stages~\cite{hu2021stratified}, and SCL shares modules between objects, attributes and relations~\cite{wu2020scattering}. Their authors report 95–98\% on I-RAVEN~\cite{malkinski2025deep}. When \citet{malkinski2025airaven} retrained thirteen such networks under equal conditions, most scored much lower: 90.9\% for DRNet (reported 97.6\%), 88.8\% for PredRNet (reported 96.5\%), 83.4\% for SCL (reported 95.0\%) and 59.0\% for STSN (reported 95.7\%).
 
@@ -106,7 +106,7 @@ Many successful networks can be described by their built-in symmetries~\cite{bro
 
 \textbf{Language models and arithmetic.} Large language models can solve the puzzles when the attributes are given as text, but Arithmetic with large numbers is hard for them. \citet{hersche2024towards} report 93.2\% for GPT-4 on the simplest I-RAVEN layout and 76.6–82.2\% on ten-column I-RAVEN-X. On Arithmetic alone, with values up to 50, it falls to 30.4\%, where the learned version of ARLC has 81.6\%. \citet{camposampiero2025iravenx} report 84.0\% and 82.8\% for DeepSeek R1 with values up to 100 and 1,000. The difficulty is a general one. Networks without a built-in operation for addition do not extend it beyond the numbers they were trained on~\cite{trask2018neural}. Small Transformers learn addition modulo a number only after very long training with strong regularisation~\cite{power2022grokking,nanda2023progress}. And learners that treat numbers as mere symbols must see a fixed share of the whole addition table before they generalise~\cite{mohamadi2024why}. We meet this last situation in Chapter~\ref{ch:7}.
 
-\section{Positioning of this work}\label{sec:2.6}
+\section{What is different here}\label{sec:2.6}
 
 Our work differs from earlier work on these puzzles in three ways.
 

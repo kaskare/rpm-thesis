@@ -25,7 +25,7 @@ How much structure a model should contain is an old debate. One side argues that
 
 In practice, however, such structure is usually chosen by intuition and judged afterwards by test accuracy. Two questions then stay open. How many training examples did the symmetry replace? And what would it have cost if the task had not respected it? One score on one benchmark cannot answer them. It cannot even tell a general principle from a trick that happens to fit one generator.
 
-\section{Problem statement and approach}\label{sec:1.2}
+\section{The question and the approach}\label{sec:1.2}
 
 This thesis asks one question: \textbf{what is a built-in symmetry worth to a relational neural model, and can its benefit or its cost be predicted before training?}
 
@@ -59,13 +59,13 @@ The prediction itself rests on counting. A symmetry sorts all possible cases of 
 \section{Contributions}\label{sec:1.3}
 
 \begin{itemize}
-\item \textbf{A simple test for built-in symmetries, and a solver based on it.} Chapter~\ref{ch:3} shows that a template is unchanged under every renaming of things that its rules do not name, as long as the facts stay true. This one criterion covers all the symmetries in the thesis, and it can be checked on random weights without training. Chapter~\ref{ch:4} uses it to build the \emph{facet model}, which generates a description of the missing panel and looks at the candidates only when the answer is scored. On the 14,000 test puzzles of I-RAVEN, over three random seeds, it reaches 97.0 ± 0.3\% from object labels and 96.8 ± 0.3\% from images through an object recognizer. A ViT trained end to end reaches 93.1\% with 6.3 times as many parameters. The recognizer is trained on labels for the objects in every panel, which the ViT does not get. To separate this advantage from the model's structure, we also train a plain Transformer on the output of the same recognizer. With 300 puzzles per layout it reaches 18.9\%, where our model reaches 89.8\%.
+\item \textbf{A simple test for built-in symmetries, and a solver based on it.} Chapter~\ref{ch:3} shows that a template is unchanged under every renaming of things that its rules do not name, as long as the facts stay true. This one criterion covers all the symmetries in the thesis, and it can be checked on random weights without training. Chapter~\ref{ch:4} uses it to build the \emph{facet model}, which generates a description of the missing panel and looks at the candidates only when the answer is scored. On the 14,000 test puzzles of I-RAVEN it reaches 97.0 ± 0.3\% from object labels and 96.8 ± 0.3\% from images, against 93.1\% for a ViT with 6.3 times as many parameters. Part of this lead could come from the labelled objects on which our recognizer is trained, so we also give the output of the same recognizer to a plain Transformer. With 300 puzzles per layout it solves 18.9\% where our model solves 89.8\%.
 \item \textbf{A way to price a symmetry before training.} Chapter~\ref{ch:3} gives a formula for the share of cases that a given number of training examples covers. It combines this formula with a known lower bound on the error of a wrong symmetry~\cite[Theorem 4.3]{wang2023general}. Together they predict both the data that a symmetry saves and the ceiling that it imposes. The chapter also states what a network must satisfy for the predictions to apply to it.
-\item \textbf{Controlled tests of these predictions.} Chapter~\ref{ch:7} compares two rules, \emph{sum} and \emph{midpoint}, that are alike in all relevant respects except one: only midpoint survives adding the same number to every value. With this symmetry built in, 600 puzzles give 91.0 ± 3.4\% on midpoint and 6.2 ± 0.8\% on sum, whose computed ceiling is 7.9\%. Without it, the two rules are about equally hard (18.0\% on midpoint and 19.4\% on sum). Not every prediction held at first. A stronger symmetry should have made midpoint easier still, but in our first version it made it harder, and only a change to the model brought the result in line with the count. Chapter~\ref{ch:6} tests the symmetries of the benchmarks. Giving each part of a layout, or each attribute, its own weights costs 14.2 and 13.5 percentage points when data are scarce, and the extra data needed to make up for this match the factors that we had counted. The chapter also shows how a model with too little symmetry learns a shortcut, and how a wrong symmetry limits accuracy.
-\item \textbf{Knowledge added to the main model.} Section~\ref{sec:7.9} brings the lessons of Chapter~\ref{ch:7} into the facet model, on I-RAVEN-X puzzles with ten columns. With values left unnamed, the model solves three of the four rules perfectly, and Arithmetic only in 10.3 ± 0.3\% of the cases. With addition facts supplied, it solves all four (99.98 ± 0.03\% of the test puzzles). Trained on values from 0 to 50, it also solves puzzles with values up to 1,000 (99.97 ± 0.06\%), when it is given the addition facts for that range.
+\item \textbf{Controlled tests of these predictions.} Chapter~\ref{ch:7} compares two rules, \emph{sum} and \emph{midpoint}, that are alike in all relevant respects except one: only midpoint survives adding the same number to every value. With this symmetry built in, a few hundred puzzles are enough to learn the midpoint, while the sum stays below its computed ceiling of 7.9\%. Without it, the two rules are about equally hard. Not every prediction held at first. A stronger symmetry should have made the midpoint easier still, but in our first version it made it harder, and finding out why taught us what a count can and cannot promise. Chapter~\ref{ch:6} tests the symmetries of the benchmarks themselves. It shows how much more data a model needs without them, how a model with too little symmetry learns a shortcut, and how a wrong symmetry limits accuracy.
+\item \textbf{Knowledge added to the main model.} Section~\ref{sec:7.9} brings the lessons of Chapter~\ref{ch:7} into the facet model, on I-RAVEN-X puzzles with rows of ten. With values left unnamed, the model solves three of the four rules perfectly and fails on Arithmetic. With addition facts supplied, it solves all four, and it carries over from values up to 50 to values up to 1,000 without further training.
 \end{itemize}
 
-\section{Scope and methodological boundaries}\label{sec:1.4}
+\section{Scope}\label{sec:1.4}
 
 Five remarks should prevent misunderstandings.
 
@@ -81,7 +81,7 @@ Five remarks should prevent misunderstandings.
 
 The assignment asks for neural architectures that respect symmetries, that combine object recognition with prior knowledge about how objects are composed, that use graph or relational networks, and that show an advantage over black-box vision models. Chapters~\ref{ch:3} and \ref{ch:4} provide the theory and the relational models, and Section~\ref{sec:4.3} describes the object recognizer. Chapter~\ref{ch:5} measures the advantage over black-box vision models in accuracy and in the amount of data needed. Chapters~\ref{ch:6} and \ref{ch:7} measure what each symmetry and each piece of supplied knowledge contributes.
 
-\section{Thesis outline}\label{sec:1.6}
+\section{Outline}\label{sec:1.6}
 
 Chapter~\ref{ch:2} introduces the puzzles, the two families of networks we use, the theory of symmetry in learning, and earlier solvers. Chapter~\ref{ch:3} explains how a symmetry enters a template, how it can be removed again, and how its value can be counted in advance. Chapter~\ref{ch:4} defines the task, the data, the object recognizer, the facet model and the baselines. Chapter~\ref{ch:5} reports how well the models solve the benchmarks and how much data they need. Chapter~\ref{ch:6} removes, adds and distorts one symmetry at a time. Chapter~\ref{ch:7} compares the rules sum and midpoint, orders several kinds of prior knowledge about numbers by their strength, and brings the result back into the main model. Chapter~\ref{ch:8} discusses what the findings mean, where the built-in assumptions come from, and what remains open.
 
@@ -103,7 +103,7 @@ Facet model & Our main solver, with one graph node for each pair of an object an
 Attribute GNN A and B & The same kind of graph in PyTorch; A is told which row, part and attribute is which, B is not & Section~\ref{sec:4.6} \\
 Object GNN & A graph neural network with one node per object & Section~\ref{sec:4.6} \\
 \texttt{SlotViT} & The recognizer that turns the image of a panel into a list of objects & Section~\ref{sec:4.3} \\
-Column roles & A version of the facet model that treats the middle columns of a long row alike & Section~\ref{sec:4.5} \\
+Column roles & A version of the facet model that treats the middle columns of a long row alike & Section~\ref{sec:6.6} \\
 Value-axis model & A small test model in which the values themselves are unnamed & Section~\ref{sec:4.5} \\
 \texttt{plus} facts & A table of additions, such as $3 + 4 = 7$, given to a model as background knowledge & Section~\ref{sec:3.3} \\
 \bottomrule

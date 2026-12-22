@@ -322,6 +322,7 @@ Evaluated once on \texttt{test 0–1999} across all seven layouts (14,000 puzzle
 \toprule
 Model (seed 0 unless marked) & Parameters & Validation & \textbf{Test} & Centre & $2 \times 2$ & $3 \times 3$ & L-R & U-D & In-out & In-out grid \\
 \midrule
+Symbolic template (rules given) & 41 & – & \textbf{98.33} & 99.9 & 96.0 & 95.5 & 100.0 & 100.0 & 99.9 & 97.3 \\
 Facet, XML labels & 267k & 97.31 (69.09) & \textbf{97.19} (68.35) & 99.6 & 95.0 & 89.1 & 99.8 & 99.7 & 99.8 & 97.5 \\
 Facet, end to end (\texttt{SlotViT}) & 267k + 326k & 97.13 (68.79) & \textbf{97.03} (68.09) & 99.6 & 95.0 & 89.1 & 99.8 & 99.7 & 99.8 & 96.4 \\
 Attribute GNN B (symmetric) & 267k & 96.76 (67.94) & \textbf{96.79} (67.84) & 99.8 & 95.2 & 85.5 & 100.0 & 99.9 & 99.7 & 97.5 \\
@@ -744,9 +745,79 @@ The main text leaves out details that a first reading does not need. They are co
 
 \textbf{Why the ceiling applies to our models (Proposition 5).} Formally the value-axis model is equivariant to a shift of the whole puzzle, so Proposition 5 allows it to escape the ceiling. Its rules, however, score a possible answer only through its distance from the two values of the question row, through a vector that summarises the complete rows without reference to particular values, and through counts of how often the value occurs in the puzzle. No rule computes the distance between values of different rows. The counts do not help either: a predictor that prefers sums whose offsets occur in the complete rows is right on 4.8\% of the unseen rows and 6.7\% of the test rows.
 
+\textbf{Every transformation and its case (Section~\ref{sec:3.5}).}
+
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}
+\toprule
+Transformation & Case & Why & Tested in \\
+\midrule
+Order of the objects in a panel; order of the candidates & Data symmetry & The order in a list has no meaning & All models \\
+Components of \texttt{left-right} and \texttt{up-down} & Data symmetry & Both are generated in the same way & Sections~\ref{sec:6.2}, \ref{sec:6.3} \\
+Size and colour (I-RAVEN-X) & Data symmetry & Both are generated in the same way & Sections~\ref{sec:6.2}, \ref{sec:6.3} \\
+Type and size or colour & Out of support (valid without Arithmetic) & Different numbers of values; type never follows Arithmetic & Section~\ref{sec:6.4} \\
+Rows 1 and 2 (rows of three) & Data symmetry & The rows are drawn independently & Sections~\ref{sec:6.2}, \ref{sec:6.5} \\
+Rows 1 and 2 (rows of ten) & Out of support, still valid & Distribute rows are shifted copies of row 1 & Section~\ref{sec:6.5} \\
+Middle columns (rows of ten) & Out of support, valid for Arithmetic and Distribute answers & The order in a sum does not matter, but the generator draws the operands one after another & Section~\ref{sec:6.6} \\
+Columns 1 and 2 (rows of three) & Out of support, not valid for Progression & The step loses its direction & Section~\ref{sec:6.7} \\
+Values $v$ and $v_{\max} - v$ treated as equal & Conflicting & The reflected puzzle occurs and has the reflected answer & Section~\ref{sec:6.7} \\
+Shift of all values & Data symmetry for Constant, Progression, Distribute and midpoint; conflicting for a sum & The sum of two shifted numbers is not the shifted sum & Chapter~\ref{ch:7} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Propositions 6 to 11 (Section~\ref{sec:3.6.4}).}
+
+\textbf{Proposition 6 (Shift and doubling).} Write every step $d = b - a$ as an odd number times a power of two, $d = m \cdot 2^j$. A model that is equivariant to shifts, and that measures every row in units of $2^j$, treats all steps with the same odd part $m$ alike. For the midpoint this leaves \textbf{26 orbits}. A step that never occurred in training can then be answered exactly when a step with the same odd part did.
+
+For example, a model that has seen the step 6 can also answer the steps 12 and 24, since all of them have the odd part 3. It cannot answer the step 10, whose odd part is 5.
+
+\textbf{Proposition 7 (Shift and full scaling).} A predictor that is equivariant to all shifts and all scalings has the form $f(a, b) = a + t(b - a)$ with a single number $t$, for all $a \ne b$.
+
+\emph{Proof.} Every pair with $a \neq b$ can be obtained from $(0, 1)$ by a scaling with $b - a$ and a shift by $a$. The answer for $(0, 1)$ therefore fixes all others, and $t = f(0, 1)$. $\blacksquare$
+
+One number is left to learn. It is $t = \tfrac{1}{2}$ for the midpoint, $t = 2$ for Progression and $t = -1$ for mirror. But this strong symmetry has a side effect. Because every pair looks like $(0, 1)$ to the model, the question row no longer shows how large the step is, and nothing in it distinguishes a midpoint row from a Progression row. The model has to learn from the two complete rows which rule applies. Section~\ref{sec:7.7} shows that this can fail.
+
+\textbf{Proposition 8 (Operand shifts).} A predictor that is equivariant to both operand shifts has the form $f(a, b) = a + b + k$ with a single number $k$.
+
+\emph{Proof.} Shift the first operand by $-a$ and the second by $-b$. Then $f(0, 0) = f(a, b) - a - b$. $\blacksquare$
+
+This is the symmetry that the \texttt{plus} facts provide. It fits the sum as well as full scaling fits the midpoint.
+
+\textbf{Proposition 9 (One orbit).} If the symmetry of a model connects all inputs, its answer on one input fixes its answer on all others.
+
+The number of orbits thus measures how much of a rule remains to be learned from data, and how much has already been supplied by the design.
+
+\textbf{Proposition 10 (Values as real numbers).} Suppose that a model treats values as real numbers and knows that the rule has the form $c = pa + qb$. Then two complete rows with $a_1 b_2 \neq a_2 b_1$ determine $p$ and $q$, and no training on other puzzles is needed.
+
+This is the far end of the scale. Linear rules are difficult only for models that treat the values as symbols. A model that is given ordinary arithmetic on real numbers can solve them from a single puzzle.
+
+\textbf{Proposition 11 (Orbits not seen in training).} If a model has a separate free parameter for every orbit, training says nothing about orbits that do not occur in the training data.
+
+The models of Chapter~\ref{ch:7} have a separate weight vector for every distance between two values, and nothing connects the vector for one distance with that for the next. We therefore expect them to do no better than guessing, about 1\%, on every row whose orbit was not seen in training. Section~\ref{sec:7.5} checks this row by row.
+
 \textbf{Units in Proposition 6.} On the ring of 101 values, the powers of two generate all non-zero numbers. Scaling by powers of two on the ring would therefore be the same as full scaling. To obtain a step in between, we take the power of two from the ordinary integer difference. The midpoint has the even steps from $\pm 2$ to $\pm 50$, whose odd parts are the 13 odd numbers up to 25, with either sign. This gives 26 orbits.
 
 \textbf{Constant rows in Proposition 7.} The proposition concerns pairs with $a \ne b$. A pair $(a, a)$ is unchanged by every scaling around $a$, so the model must answer $a$. On the ring, the number $t$ of the midpoint is 51, the inverse of 2.
+
+\textbf{The source of each result (Section~\ref{sec:3.8}).}
+
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}YYY@{}}
+\toprule
+Result & What is known, and what we add & Reference \\
+\midrule
+Theorem 3.1 & Known for relational models and for permutations of nodes; we use it as one test for symmetries of rows, components, attributes, columns and values & \citet{sourek2021beyond}; \citet{ravanbakhsh2017equivariance} \\
+Proposition 1 & Classical fact of affine geometry & \citet{stevens1946theory}; \citet{baez2009torsors}; \citet{gallier2011geometric} \\
+Propositions 2, 6–9 & Elementary consequences of the definitions & \citet{reem2017remarks} \\
+Proposition 3 & Gains in sample size are known for kernel methods in the limit, and as bounds in general. \textbf{We add} the exact count for finite tables with orbits of different sizes, and its comparison with trained networks & \citet{bietti2021sample}; \citet{tahmasebi2023exact}; \citet{sokolic2017generalization}; \citet{elesedy2021provably}; \citet{sannai2021improved} \\
+Proposition 4 & A lower bound for invariant classifiers; we apply it to the offsets of a rule on numbers & \citet{wang2023general} \\
+Proposition 5 & The difference between incorrect and extrinsic equivariance is known. \textbf{We add} the explicit formula and its consequence for our templates & \citet{wang2023general}; \citet{wang2023surprising} \\
+Proposition 10 & Addition is native to numerical and vector-symbolic models & \citet{hersche2023neuro}; \citet{camposampiero2024towards} \\
+Proposition 11 & Related to work on how networks behave outside their training data & \citet{abbe2023generalization}; \citet{boixadsera2024when} \\
+\bottomrule
+\end{tabularx}
+\end{center}
 
 \section{Details for Chapter~\ref{ch:4}}\label{sec:G.2}
 
@@ -858,4 +929,10 @@ The first descriptor adds $e_{p,q}(v)$ over all values of the ring. Since the su
 
 \textbf{The linear fit (Section~\ref{sec:7.8}).} The script is \texttt{analysis/\allowbreak{}twins\_\allowbreak{}linear\_\allowbreak{}fit.py}. The fit also solves 98.6–99.3\% of Progression and all of Constant. All its misses on linear rules are puzzles in which the two complete rows do not determine $p$ and $q$.
 
-\textbf{The facet model with unnamed values (Section~\ref{sec:7.9}).} With distances up to 2 and two layers, a value can influence others up to a distance of 4. For values at least 2 away from both ends of the range, a shift changes the output by at most $1.1 \cdot 10^{-16}$. The model with \texttt{plus} was at 100\% from the first evaluation (epoch 5). In the test with larger values, a puzzle whose gaps exceed 4 can be compressed to one with values up to 50 without changing the computation, which we confirmed on 102 attributes with random weights. This covers all of Constant and Distribute and about half of Progression with values up to 1,000.
+\textbf{The facet model with unnamed values (Section~\ref{sec:7.9}).} Figure~\ref{fig:facet_axis_iravenx} shows its graph for one attribute. With distances up to 2 and two layers, a value can influence others up to a distance of 4. For values at least 2 away from both ends of the range, a shift changes the output by at most $1.1 \cdot 10^{-16}$. The model with \texttt{plus} was at 100\% from the first evaluation (epoch 5). In the test with larger values, a puzzle whose gaps exceed 4 can be compressed to one with values up to 50 without changing the computation, which we confirmed on 102 attributes with random weights. This covers all of Constant and Distribute and about half of Progression with values up to 1,000.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/facet_axis_iravenx}
+\caption[{The facet model with unnamed values and addition facts on an Arithmetic attribute with rows of three (\texttt{7 = 3 + 4}, \texttt{8 = 3 + 5}, \texttt{7 = 5 + ?}, so the answer is \texttt{2})}]{The facet model with unnamed values and addition facts on an Arithmetic attribute with rows of three (\texttt{7 = 3 + 4}, \texttt{8 = 3 + 5}, \texttt{7 = 5 + ?}, so the answer is \texttt{2}). Facts about distances (purple) and messages within a row (blue) work in the same way at every value. Information that is passed along the addition facts (orange) carries sums and differences along the row to a check of the complete rows and to the answer.}\label{fig:facet_axis_iravenx}
+\end{figure}

@@ -2,9 +2,9 @@
 
 This chapter contains the theory of the thesis. It answers four questions, one after the other. When does a template have a symmetry (Sections 3.1 to 3.3)? How can a symmetry be removed, so that its effect can be measured (Section 3.4)? When does a symmetry fit the puzzles, and when does it contradict them (Section 3.5)? And how can its value be counted before training (Sections 3.6 and 3.7)?
 
-The proofs are elementary, and most of the ideas behind them are known. Section 3.8 says which parts come from the literature. What we add is the connection to practice. Every statement about a symmetry can be checked on an untrained model, and every count gives a number that Chapters 6 and 7 compare with experiments.
+The proofs are elementary, and most of the ideas behind them are known; Section 3.8 says which parts come from the literature. What we add is the connection to practice. Every statement about a symmetry can be checked on an untrained model, and every count gives a number that Chapters 6 and 7 compare with experiments.
 
-## 3.1 Templates, samples, and renamings
+## 3.1 Templates and renamings
 
 Recall from Section 2.3 that a *template* $T$ is a list of weighted rules, and that a *sample* is a list of facts $F$ about one puzzle. Most rules speak only about variables. Some also mention a particular constant. The atom `col(P, "c1")`, for instance, restricts a rule to panels in the first column. We call the constants that appear in the rules the *named constants* of the template.
 
@@ -14,7 +14,7 @@ Grounding the template on the facts gives a computation graph. Every derived sta
 
 The central notion is a *renaming*. A renaming $\sigma$ is a bijection on the set of constants. Applied to the facts, it changes the names and leaves all numbers as they are. Many transformations of a puzzle are renamings. To exchange the two complete rows, we exchange the names `r1` and `r2` together with the names of their panels. To mirror a puzzle with a left and a right figure, we exchange the names of its two components, `k0` and `k1`. To exchange size and colour, we exchange the names of these attributes.
 
-Not every transformation is a renaming. If the position of an object is stored as numbers in a vector, moving the object changes numbers and not names. The same is true if we give each component a fixed label, such as the vector $[1, 0]$ for `k0` and $[0, 1]$ for `k1`. Exchanging the two names would then have to exchange the labels as well, but the labels are part of the facts and stay where they are. Section 3.4 uses this to break a symmetry on purpose.
+Not every transformation is a renaming. If the position of an object is stored as numbers in a vector, moving the object changes numbers and not names. The same happens if we give each component a fixed label, such as the vector $[1, 0]$ for `k0` and $[0, 1]$ for `k1`: exchanging the two names would have to exchange the labels as well, but the labels are part of the facts and stay where they are. Section 3.4 uses this to break a symmetry on purpose.
 
 ## 3.2 The renaming theorem
 
@@ -35,13 +35,13 @@ In practice the theorem gives a simple test. A transformation of a puzzle is a b
 
 For the exchange of the two complete rows, the output is the same statement before and after, so the model is invariant. For an exchange of two attributes, the outputs for the two attributes trade places, so the model is equivariant. (The final step of our templates writes the results into a vector in a fixed order. Appendix G.1 explains why this does not disturb the symmetry.)
 
-The conditions are sufficient but not necessary. A template that names two rows could by coincidence have equal weights for them. With random initial weights this does not happen, and training does not have to produce it.
+The conditions are sufficient but not necessary. A template that names two rows could by coincidence have equal weights for them, though with random initial weights this does not happen, and training does not have to produce it.
 
 The theorem extends a familiar fact. A GNN does not depend on how its nodes are numbered. In a template the same holds for anything that can be a constant: rows, components, attributes, columns, or the values themselves.
 
-**Checking a symmetry without training.** We verified every built-in symmetry of this thesis numerically. We gave a model random weights, computed its output for a puzzle and for the transformed puzzle, and compared the two. Where the theorem applies, the largest difference is between $0$ and $10^{-15}$, which is rounding error. Where a rule names something that is moved, the outputs differ by 0.37 to 1.0.
+**Checking a symmetry without training.** We verified every built-in symmetry of this thesis numerically, by giving a model random weights and comparing its output for a puzzle with its output for the transformed puzzle. Where the theorem applies, the largest difference is between $0$ and $10^{-15}$, which is rounding error. Where a rule names something that is moved, the outputs differ by 0.37 to 1.0.
 
-## 3.3 The three design choices and symmetry-group selection
+## 3.3 Three design choices
 
 The three choices of Section 1.2 can now be stated precisely.
 
@@ -49,7 +49,7 @@ The three choices of Section 1.2 can now be stated precisely.
 2. **What the template leaves unnamed (symmetry).** Constants that appear only through variables can be exchanged freely. Chapter 6 tests this choice.
 3. **Which background facts the template is given (knowledge).** Facts connect the unnamed constants with each other. They supply knowledge that would otherwise have to be learned, and they also restrict the symmetry. Chapter 7 tests this choice.
 
-Why do facts restrict the symmetry? A renaming is a symmetry only if it turns the background facts into the same set of facts. If nothing is said about a group of constants, every exchange among them qualifies. Each new fact can only reduce the number of exchanges that qualify. The symmetries that the theorem guarantees are therefore the renamings that keep all background facts true and leave the named constants alone. In algebraic terms, they are the automorphisms of the background facts that fix the named constants. Five kinds of background facts matter in this thesis:
+Why do facts restrict the symmetry? A renaming is a symmetry only if it turns the background facts into the same set of facts. If nothing is said about a group of constants, every permutation of them qualifies, and each new fact can only reduce the number of permutations that do. The symmetries that the theorem guarantees are therefore the renamings that keep all background facts true and leave the named constants alone. In algebraic terms, they are the automorphisms of the background facts that fix the named constants. Five kinds of background facts matter in this thesis:
 
 - **Complete rows, `full(Rw)`.** Both complete rows carry the same mark, and the question row is named. The two complete rows can be exchanged, and the question row remains special.
 - **Columns, `col(P, c)`.** If every column has its own name, no two columns can be exchanged. This is needed for Progression, where the direction matters. In rows of ten we can instead give a panel only a *role*: first, middle, or last. The eight middle columns then have identical facts and can be exchanged freely, which suits a sum.
@@ -69,7 +69,7 @@ The table shows what each kind of fact does to the symmetry, and what we measure
 
 One restriction applies to shifts. Our values end at 0 and at 50, so a value near the end has fewer neighbours than one in the middle, and a shift can push a value out of the range. There are two ways to deal with this. Some of our models place the values on a ring of 101 numbers, where every shift is possible and the symmetry is exact. The others keep the interval, and there the symmetry holds as long as the values stay far enough from the ends (Appendix G.1).
 
-## 3.4 Two mechanisms for breaking a symmetry
+## 3.4 Two ways to remove a symmetry
 
 To measure what a symmetry contributes, we compare a model that has it with one that does not. Section 3.2 gave two conditions for a symmetry, so there are two ways to remove it.
 
@@ -80,7 +80,7 @@ Comparing the three versions separates two effects that usually come together: t
 
 A symmetry can also be lost by accident. In Section 6.5 we give a model one switch per context panel, and each switch names its panel. This is enough to break the symmetry between rows 1 and 2, and the trained model uses the opening to learn a shortcut.
 
-## 3.5 A generator-centric taxonomy of symmetries
+## 3.5 When a symmetry fits the puzzles
 
 A built-in symmetry can help or harm. Which of the two happens depends on what the transformation $g$ does to the puzzles that the generator makes. Following Wang et al. (2023a), we distinguish three cases.
 
@@ -102,22 +102,9 @@ We did not rely on theory alone for this classification. We applied each transfo
 | Reflect the values ($v \mapsto v_{\max} - v$) | 100 / 100 / **0** / 100 | 100 / 100 / **0** / 100 | 100 / 100 / **0** / 100 |
 | Transpose the context | 58 / 3 / 1 / 100 | – | – |
 
-With these counts, every symmetry that we build in, remove or distort in the later chapters can be placed in one of the three cases:
+With these counts, every symmetry that we build in, remove or distort in the later chapters falls into one of the three cases. Appendix G.1 lists them all.
 
-| Transformation | Case | Why | Tested in |
-|---|---|---|---|
-| Order of the objects in a panel; order of the candidates | Data symmetry | The order in a list has no meaning | All models |
-| Components of `left-right` and `up-down` | Data symmetry | Both are generated in the same way | Sections 6.2, 6.3 |
-| Size and colour (I-RAVEN-X) | Data symmetry | Both are generated in the same way | Sections 6.2, 6.3 |
-| Type and size or colour | Out of support (valid without Arithmetic) | Different numbers of values; type never follows Arithmetic | Section 6.4 |
-| Rows 1 and 2 (rows of three) | Data symmetry | The rows are drawn independently | Sections 6.2, 6.5 |
-| Rows 1 and 2 (rows of ten) | Out of support, still valid | Distribute rows are shifted copies of row 1 | Section 6.5 |
-| Middle columns (rows of ten) | Out of support, valid for Arithmetic and Distribute answers | The order in a sum does not matter, but the generator draws the operands one after another | Section 6.6 |
-| Columns 1 and 2 (rows of three) | Out of support, not valid for Progression | The step loses its direction | Section 6.7 |
-| Values $v$ and $v_{\max} - v$ treated as equal | Conflicting | The reflected puzzle occurs and has the reflected answer | Section 6.7 |
-| Shift of all values | Data symmetry for Constant, Progression, Distribute and midpoint; conflicting for a sum | The sum of two shifted numbers is not the shifted sum | Chapter 7 |
-
-## 3.6 Pricing symmetries via rule-table orbits
+## 3.6 Counting what a symmetry is worth
 
 We now come to the counting. We study the simplest case that shows both effects: a row of three whole numbers $(a, b, c)$ between 0 and 50, in which $c$ follows from $a$ and $b$ by a rule. All valid rows of a rule form a finite table, and the model has to predict $c$ from the pair $(a, b)$.
 
@@ -131,7 +118,7 @@ A rule *preserves* a transformation if valid rows stay valid. A model is *equiva
 
 Consider the pairs $(1, 3)$, $(2, 4)$ and $(3, 5)$. A shift turns each into the others, so they lie in one orbit. A shift-equivariant model that completes $(1, 3)$ by 2, the midpoint, will complete $(2, 4)$ by 3 and $(3, 5)$ by 4. All three answers are right, although it needed only one example. If the rule is a sum, the right answers are 4, 6 and 8. A model that has learned to answer 4 for the first pair adds one to the larger number, so it will answer 5 and 6 for the others. It is right on one pair of the orbit and wrong on the others. The rest of this section turns this observation into numbers.
 
-### 3.6.1 Algebraic invariances of linear binary rules
+### 3.6.1 Which rules survive a shift
 
 **Proposition 1.** A linear rule $c = pa + qb$ preserves shifts if and only if $p + q = 1$. Every such rule preserves scaling. Addition, $c = a + b$, preserves operand shifts, and the midpoint, $c = (a + b)/2$, does not.
 
@@ -147,7 +134,7 @@ So the midpoint ($\tfrac{1}{2} + \tfrac{1}{2} = 1$), Progression ($c = 2b - a$) 
 
 (The sum misses 3% of the operand shifts because its table contains no rows with $a = 0$.)
 
-### 3.6.2 Shift-equivariant learners and expected orbit coverage
+### 3.6.2 What a fitting symmetry saves
 
 **Proposition 2.** A predictor $f(a, b)$ that is equivariant to shifts has the form $f(a, b) = b + g(b - a)$, where $g$ is some function of the difference alone.
 
@@ -174,7 +161,7 @@ We apply the formula to the midpoint. The puzzles of Chapter 7 mix four rules, s
 
 The formula agrees with the counting learner. The shift alone reduces the number of rows needed for 90% coverage from 2,878 to 107, a factor of 27. Chapter 7 compares trained networks with these numbers.
 
-### 3.6.3 Conflict ceilings and architectural scope
+### 3.6.3 What a conflicting symmetry costs
 
 **Proposition 4 (Conflict ceiling).** Suppose that within every orbit the right offsets $c - b$ are all different. Then a shift-equivariant predictor is right on at most one row of each orbit. The table of the sum has 1,225 rows in 97 orbits, so its accuracy is at most $97 / 1{,}225 = \mathbf{7.9\%}$.
 
@@ -196,66 +183,23 @@ If every value grows by $s$, both differences stay the same and $b_3$ grows by $
 
 The idea behind this formula is that a complete row of a sum reveals where zero is, because $c_1 - b_1$ equals $a_1$. A model that measures the distance from the question row to a complete row can use this information. The models of Chapter 7 do not measure such distances. They judge a possible answer only by its distance from the two values in the question row, and they read the complete rows only to find out which rule applies. For them the ceiling of 7.9% holds, and it comes from the symmetry together with this design. Appendix G.1 gives the details.
 
-### 3.6.4 Scaling, operand shifts, and transitive actions
+### 3.6.4 Stronger assumptions about numbers
 
-Shifts are one kind of assumption about numbers. The next propositions add stronger ones.
+Seeing only differences is one assumption about numbers. There are stronger ones, and the same counting applies to them. Appendix G.1 states them as Propositions 6 to 11, with proofs. In words, they say the following.
 
-**Proposition 6 (Shift and doubling).** Write every step $d = b - a$ as an odd number times a power of two, $d = m \cdot 2^j$. A model that is equivariant to shifts, and that measures every row in units of $2^j$, treats all steps with the same odd part $m$ alike. For the midpoint this leaves **26 orbits**. A step that never occurred in training can then be answered exactly when a step with the same odd part did.
+- **Doubling.** A model can measure each row in units of the largest power of two that divides its step. Steps with the same odd part, such as 6, 12 and 24, then look alike, and the 50 orbits of the midpoint shrink to 26. A model that has seen the step 6 can answer the step 24, but not the step 10.
+- **Full scaling.** A model can also measure each row in units of the step itself. All steps then look alike, and a linear rule comes down to one unknown number, which is $\tfrac{1}{2}$ for the midpoint and 2 for Progression. The price is that the question row no longer shows how large the step is. Nothing in it tells a midpoint row from a Progression row, and the model has to find out from the two complete rows which rule applies. In Section 7.7 this becomes a problem.
+- **Addition facts.** The `plus` facts give a model the symmetry of addition, in which one operand and the result grow together. The sum then comes down to one unknown number as well.
+- **Real numbers.** At the far end stands a model that treats values as real numbers and knows that the rule is linear. It can compute the rule from the two complete rows of a single puzzle, without any training.
 
-For example, a model that has seen the step 6 can also answer the steps 12 and 24, since all of them have the odd part 3. It cannot answer the step 10, whose odd part is 5.
+All of these models have one thing in common. If a model learns every orbit separately, training tells it nothing about the orbits that it has not seen, and on those rows we expect it to do no better than guessing. Section 7.5 checks this row by row.
 
-**Proposition 7 (Shift and full scaling).** A predictor that is equivariant to all shifts and all scalings has the form $f(a, b) = a + t(b - a)$ with a single number $t$, for all $a \ne b$.
+## 3.7 When the counts apply
 
-*Proof.* Every pair with $a \neq b$ can be obtained from $(0, 1)$ by a scaling with $b - a$ and a shift by $a$. The answer for $(0, 1)$ therefore fixes all others, and $t = f(0, 1)$. $\blacksquare$
+The counts describe an ideal learner, and a real network behaves like it only under certain conditions. The most important one is that **the network can tell the orbits and the rules apart**. The counting learner is told which rule applies and stores a separate answer for every orbit. A network has to find the rule by itself, and its internal vectors must keep the orbits distinct. Section 7.7 shows a network that fails for exactly this reason: a summary of the complete rows had lost the information that separates two rules, and accuracy fell from 100% to about 20%.
 
-One number is left to learn. It is $t = \tfrac{1}{2}$ for the midpoint, $t = 2$ for Progression and $t = -1$ for mirror. But this strong symmetry has a side effect. Because every pair looks like $(0, 1)$ to the model, the question row no longer shows how large the step is, and nothing in it distinguishes a midpoint row from a Progression row. The model has to learn from the two complete rows which rule applies. Section 7.7 shows that this can fail.
+The other conditions concern the design of our models. They learn a separate weight vector for each distance between values, so nothing lets them fill in a distance that they have not seen, as a model with smooth functions of the distance could. They judge an answer only by its distance from the question row, and the ceiling on the sum holds for such models only (Proposition 5). Finally, the numbers from 0 to 50 are not closed under shifts and scalings, since a result can leave the range. We therefore make all counts on the actual tables from 0 to 50, and the models that need an exact symmetry place the values on a ring of 101 numbers, on which no sum of two values wraps around (Appendix G.1).
 
-**Proposition 8 (Operand shifts).** A predictor that is equivariant to both operand shifts has the form $f(a, b) = a + b + k$ with a single number $k$.
+## 3.8 What is known and what is new
 
-*Proof.* Shift the first operand by $-a$ and the second by $-b$. Then $f(0, 0) = f(a, b) - a - b$. $\blacksquare$
-
-This is the symmetry that the `plus` facts provide. It fits the sum as well as full scaling fits the midpoint.
-
-**Proposition 9 (One orbit).** If the symmetry of a model connects all inputs, its answer on one input fixes its answer on all others.
-
-The number of orbits thus measures how much of a rule remains to be learned from data, and how much has already been supplied by the design.
-
-### 3.6.5 Numerical representations and zero-shot linear solving
-
-**Proposition 10 (Values as real numbers).** Suppose that a model treats values as real numbers and knows that the rule has the form $c = pa + qb$. Then two complete rows with $a_1 b_2 \neq a_2 b_1$ determine $p$ and $q$, and no training on other puzzles is needed.
-
-This is the far end of the scale. Linear rules are difficult only for models that treat the values as symbols. A model that is given ordinary arithmetic on real numbers can solve them from a single puzzle.
-
-### 3.6.6 Out-of-orbit generalisation bounds
-
-**Proposition 11 (Orbits not seen in training).** If a model has a separate free parameter for every orbit, training says nothing about orbits that do not occur in the training data.
-
-The models of Chapter 7 have a separate weight vector for every distance between two values, and nothing connects the vector for one distance with that for the next. We therefore expect them to do no better than guessing, about 1%, on every row whose orbit was not seen in training. Section 7.5 checks this row by row.
-
-## 3.7 The prior-pricing hierarchy and theoretical scope
-
-Together, the propositions order the assumptions about numbers by strength. Without any assumption, the midpoint rule consists of 1,250 separate cases. With shifts there are 50 orbits, with shifts and doubling 26, and with full scaling only one. Addition facts reduce the sum to one orbit in the same way. And a model that computes with real numbers needs no training examples at all. At each step the count predicts how fast a fitting rule can be learned, and how high the accuracy on a conflicting rule can be.
-
-### 3.7.1 Scope and unproved conditions
-
-The counts describe an ideal learner. Four conditions decide whether a real network behaves like it.
-
-1. **The network must be able to tell the orbits and the rules apart.** The counting learner is told which rule applies, and it stores a separate answer for every orbit. A network has to find the rule by itself, and its internal vectors must keep the orbits distinct. In Section 7.7 a network fails for exactly this reason: a summary of the complete rows lost the information that separates two rules, and accuracy fell from 100% to about 20%. After this was repaired, the model with the shift symmetry still stayed 20 points below the counting learner with 100 puzzles (59.9% against 80.0%). With 600 puzzles the gap closed (98.3% against 99.8%).
-2. **Distances must have separate weights.** Proposition 11 applies because our models learn each distance on its own. A model with smooth functions of the distance could fill in steps that it has not seen.
-3. **The ceiling on the sum depends on the design.** As Proposition 5 shows, it holds for models that judge an answer only by its distance from the question row.
-4. **The values are limited.** The numbers from 0 to 50 are not closed under shifts and scalings, since the results can leave the range. All our counts are made on the actual tables from 0 to 50. The models that need an exact symmetry place the values on a ring of 101 numbers. This ring is large enough that no sum of two values wraps around (Appendix G.1).
-
-## 3.8 Summary of theoretical novelty and attribution
-
-The table states for each result what is known and what we add.
-
-| Result | What is known, and what we add | Reference |
-|---|---|---|
-| Theorem 3.1 | Known for relational models and for permutations of nodes; we use it as one test for symmetries of rows, components, attributes, columns and values | Šourek et al. (2021); Ravanbakhsh et al. (2017) |
-| Proposition 1 | Classical fact of affine geometry | Stevens (1946); Baez (2009); Gallier (2011) |
-| Propositions 2, 6–9 | Elementary consequences of the definitions | Reem (2017) |
-| Proposition 3 | Gains in sample size are known for kernel methods in the limit, and as bounds in general. **We add** the exact count for finite tables with orbits of different sizes, and its comparison with trained networks | Bietti et al. (2021); Tahmasebi and Jegelka (2023); Sokolić et al. (2017); Elesedy and Zaidi (2021); Sannai et al. (2021) |
-| Proposition 4 | A lower bound for invariant classifiers; we apply it to the offsets of a rule on numbers | Wang et al. (2023a) |
-| Proposition 5 | The difference between incorrect and extrinsic equivariance is known. **We add** the explicit formula and its consequence for our templates | Wang et al. (2023a); Wang et al. (2023b) |
-| Proposition 10 | Addition is native to numerical and vector-symbolic models | Hersche et al. (2023); Camposampiero et al. (2024) |
-| Proposition 11 | Related to work on how networks behave outside their training data | Abbe et al. (2023); Boix-Adserà et al. (2024) |
+Little in this chapter is new mathematics. The renaming theorem is known for relational models and for permutations of nodes (Šourek et al., 2021; Ravanbakhsh et al., 2017), the rules that survive a shift are a classical fact of affine geometry (Stevens, 1946; Baez, 2009; Gallier, 2011), and the ceiling is a case of a published lower bound (Wang et al., 2023a). We add three things. The theorem becomes a single test for symmetries of rows, components, attributes, columns and values. The saving in data is counted exactly, for finite tables with orbits of different sizes, and compared with trained networks. And Proposition 5 shows when the ceiling can be escaped, and why our models do not escape it. Appendix G.1 gives the source of every result.

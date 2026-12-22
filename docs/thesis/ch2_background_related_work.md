@@ -2,7 +2,7 @@
 
 This chapter gives the background that the rest of the thesis relies on. It describes the puzzles (Section 2.1), the two kinds of networks we use (Sections 2.2 and 2.3), and what is known about symmetry in learning (Section 2.4). It then reviews earlier solvers (Section 2.5) and says where our work differs (Section 2.6).
 
-## 2.1 Raven's Progressive Matrices and synthetic benchmarks
+## 2.1 The puzzles
 
 **The original test.** A Raven's Progressive Matrix shows eight panels in three rows and three columns, with the bottom right place empty. The figures follow hidden rules along the rows, and the test-taker picks the missing panel from eight candidates (Raven, 1938; Carpenter et al., 1990). We call the eight visible panels the *context*. Rows 1 and 2 are the *complete rows*, and row 3, with the gap, is the *question row*.
 
@@ -40,7 +40,7 @@ One detail of the generator will matter in Section 6.5. For rows of ten it makes
 
 A graph neural network (GNN) keeps a vector of numbers, its state, for every node of a graph. In each layer every node collects messages from its neighbours, adds or averages them, and updates its own state with a learned function (Zhou et al., 2020). All nodes use the same learned functions. Two useful properties follow. The network can process graphs of any size, so one model handles puzzles with one object or with nine. And the numbering of the nodes does not matter: if we permute the nodes, the outputs are permuted in the same way. A GNN is *permutation equivariant*. Battaglia et al. (2018) describe this as the assumption that entities and their relations matter, and that the order in which they are listed does not.
 
-Everything else is up to the designer. What is a node: a whole object, or one attribute of an object? Which nodes are connected? And what does each node know about itself? The last question is important for this thesis. If a node is told "I am in row 1" or "I am a size", the network can treat rows or attributes differently, although all nodes still share their weights. If it is told only relative facts, such as "this node is in my row", the network cannot make the difference. Two of our baselines differ in exactly this point (Section 4.6).
+Everything else is up to the designer. What is a node: a whole object, or one attribute of an object? Which nodes are connected? And what does each node know about itself? The last question is important for this thesis. If a node is told "I am in row 1" or "I am a size", the network can treat rows or attributes differently, although all nodes still share their weights. If it is told only relative facts, such as "this node is in my row", it cannot. Two of our baselines differ in exactly this point (Section 4.6).
 
 Standard GNNs pass messages between pairs of nodes. A relation between three things, such as $u + w = v$, needs an extra node or a more general kind of graph.
 
@@ -62,9 +62,9 @@ It says that the state `h` of a thing `X` is computed from the states of all thi
 
 **PyNeuraLogic.** We use PyNeuraLogic, the Python interface to the Java framework NeuraLogic. It grounds every training puzzle once and keeps all the resulting networks in memory, on the CPU and not on a GPU. Memory is therefore the main cost (Section 5.8).
 
-## 2.4 Symmetry as inductive bias
+## 2.4 What symmetry does for learning
 
-**Learning needs assumptions.** Without any assumption about the solution, no method can say anything about cases it has not seen (Mitchell, 1980). Averaged over all conceivable tasks, every method is equally good on unseen cases (Wolpert, 1996). A learner does well only when its assumptions fit the task. The disagreement described in Section 1.1, between general methods (Sutton, 2019) and explicit structure (Lake et al., 2017; Marcus, 2018), is about how many assumptions one should make.
+**Learning needs assumptions.** Without any assumption about the solution, no method can say anything about cases it has not seen (Mitchell, 1980), and averaged over all conceivable tasks, every method is equally good on unseen cases (Wolpert, 1996). A learner does well only when its assumptions fit the task. The disagreement described in Section 1.1, between general methods (Sutton, 2019) and explicit structure (Lake et al., 2017; Marcus, 2018), is about how many assumptions one should make.
 
 **Invariance and equivariance.** A symmetry is a transformation $g$ of the input for which we know what happens to the answer. A model $f$ is *invariant* to $g$ if the output does not change, $f(g \cdot x) = f(x)$. An example is the exchange of the two complete rows, which leaves the missing panel as it is. The model is *equivariant* if the output changes in the corresponding way, $f(g \cdot x) = g \cdot f(x)$. If all values grow by ten, for instance, the predicted value grows by ten as well. We say that a symmetry is *built in* if this holds for every setting of the weights, and *learned* if a model comes close to it only through training.
 
@@ -76,7 +76,7 @@ Many successful networks can be described by their built-in symmetries (Bronstei
 
 **Knowledge beyond symmetry.** Xu et al. (2020) and Xu et al. (2021) show that networks learn an algorithm from fewer examples, and extend it further, when their parts match the steps of that algorithm. We see the same effect when we supply a model with addition facts (Chapter 7). Finally, our analysis of value shifts has a counterpart in the theory of measurement (Stevens, 1946). On an *interval scale*, such as temperature in degrees Celsius, the zero is a convention. Differences between two temperatures are meaningful, but their sum is not. A combination $c = pa + qb$ is independent of the choice of zero exactly when $p + q = 1$ (Baez, 2009; Gallier, 2011, Lemma 2.2.1). This holds for the midpoint of two numbers ($p = q = \tfrac{1}{2}$) and not for their sum ($p = q = 1$).
 
-## 2.5 Neural and neuro-symbolic RPM solvers
+## 2.5 Earlier solvers
 
 **From images to a choice.** The first neural solvers take all sixteen panels and output one of the eight candidates. WReN (Barrett et al., 2018) compares pairs of panels. Zhuo and Kankanhalli (2020), the reference named in the assignment of this thesis, stack all panels into one image with sixteen channels and classify it with a ResNet. With pre-training this reaches 86.3% on the original RAVEN, where the flaw in the candidates probably helps, and it loses 17–19 points on layouts it has not seen. Their variant without labels reaches 28.5%. Later networks contain more knowledge about the task. CoPINet contrasts the candidates (Zhang et al., 2019b), SRAN works through rows and panels in stages (Hu et al., 2021), and SCL shares modules between objects, attributes and relations (Wu et al., 2020). Their authors report 95–98% on I-RAVEN (Małkiński and Mańdziuk, 2025b). When Małkiński and Mańdziuk (2025a) retrained thirteen such networks under equal conditions, most scored much lower: 90.9% for DRNet (reported 97.6%), 88.8% for PredRNet (reported 96.5%), 83.4% for SCL (reported 95.0%) and 59.0% for STSN (reported 95.7%).
 
@@ -86,7 +86,7 @@ Many successful networks can be described by their built-in symmetries (Bronstei
 
 **Language models and arithmetic.** Large language models can solve the puzzles when the attributes are given as text, but Arithmetic with large numbers is hard for them. Hersche et al. (2024a) report 93.2% for GPT-4 on the simplest I-RAVEN layout and 76.6–82.2% on ten-column I-RAVEN-X. On Arithmetic alone, with values up to 50, it falls to 30.4%, where the learned version of ARLC has 81.6%. Camposampiero et al. (2025) report 84.0% and 82.8% for DeepSeek R1 with values up to 100 and 1,000. The difficulty is a general one. Networks without a built-in operation for addition do not extend it beyond the numbers they were trained on (Trask et al., 2018). Small Transformers learn addition modulo a number only after very long training with strong regularisation (Power et al., 2022; Nanda et al., 2023). And learners that treat numbers as mere symbols must see a fixed share of the whole addition table before they generalise (Mohamadi et al., 2024). We meet this last situation in Chapter 7.
 
-## 2.6 Positioning of this work
+## 2.6 What is different here
 
 Our work differs from earlier work on these puzzles in three ways.
 

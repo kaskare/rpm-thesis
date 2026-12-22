@@ -1,10 +1,10 @@
 \chapter{Task, data, and models}\label{ch:4}
 
-This chapter describes what the models have to do and how we score them (Section~\ref{sec:4.1}), the data and the rules we followed in using it (Section~\ref{sec:4.2}), and the models themselves: the object recognizer (Section~\ref{sec:4.3}), our main solver (Section~\ref{sec:4.4}), its variants (Section~\ref{sec:4.5}), and the baselines (Section~\ref{sec:4.6}).
+This chapter introduces the task and everything that takes part in the experiments: the data, the recognizer that turns images into lists of objects, our main solver, and the baselines it has to beat. Readers who want the results first can read Sections~\ref{sec:4.1} and \ref{sec:4.4} and return to the rest when they need it.
 
-\section{Generative panel prediction and evaluation metrics}\label{sec:4.1}
+\section{What the models predict, and how we score it}\label{sec:4.1}
 
-Most neural solvers for these puzzles learn to choose. They see the eight candidates together with the matrix and are trained to point at the right one. Our models learn to \textbf{generate}. They see only the eight panels of the context and output a description of the missing panel. They never see the candidates during training. Only when we score a finished prediction do we compare it with the candidates and take the nearest one. A model of this kind cannot use the shortcut of Section~\ref{sec:1.1}, because it has no access to the candidates.
+Most neural solvers for these puzzles learn to choose: they see the eight candidates together with the matrix and are trained to point at the right one. Our models learn to \textbf{generate}. They see only the eight panels of the context and output a description of the missing panel. The candidates play no part in training, and we consult them only when a finished prediction is scored, by taking the nearest one. A model of this kind cannot use the shortcut of Section~\ref{sec:1.1}, simply because it never sees what the shortcut needs.
 
 \textbf{How a panel is described.} The description of a panel is a list of numbers, with one part per attribute. A value such as size 3 is written as a \emph{thermometer code}, a row of bits in which the first three are 1 and the rest are 0. This keeps the order of the values, since nearby values have similar codes. If a panel contains several objects, we average the codes of their types, sizes and colours. The number of objects gets its own thermometer code, and 22 further bits say which positions are occupied (22 is the number of different positions over all seven layouts of I-RAVEN). Together this makes 62 numbers for each component of a panel. In I-RAVEN-X a panel has a single object, so only the three attribute codes remain, but they are longer, with one bit per possible value.
 
@@ -17,11 +17,11 @@ Most neural solvers for these puzzles learn to choose. They see the eight candid
 \item \textbf{Exact accuracy} is stricter. We round the generated description to whole values and compare it with the right answer, without looking at the candidates. The prediction counts as right only if every attribute, the number of objects and all their positions agree.
 \end{itemize}
 
-The two scores can differ greatly. With only eight candidates, a rough prediction is often good enough to find the right one. On puzzles with rows of ten, a model can match 85\% and generate only 15\% exactly. Exact accuracy on I-RAVEN also has a limit that no model can pass. In the grids, Constant can mean that the objects within a panel have different, random values, and nothing in the puzzle predicts these.
+The two scores can differ greatly. With only eight candidates, a rough prediction is often good enough to find the right one, and on puzzles with rows of ten a model can match 85\% while generating only 15\% exactly. Exact accuracy on I-RAVEN also has a limit that no model can pass: in the grids, Constant can mean that the objects within a panel have different, random values, and nothing in the puzzle predicts these.
 
 When we ask whether a model has understood a rule, we look at the exact accuracy on the attributes that follow this rule, for example ``exact accuracy on Arithmetic''.
 
-\section{Datasets, splits, and experimental protocol}\label{sec:4.2}
+\section{The data and how we use them}\label{sec:4.2}
 
 The table shows how the puzzles are divided.
 
@@ -36,13 +36,13 @@ I-RAVEN-X (per dataset) & 6,000 & 300 & 1,000 & 2,000 \\
 \end{tabularx}
 \end{center}
 
-\textbf{Four roles.} The model learns from the training puzzles. During training we evaluate it on 300 \emph{selection} puzzles and keep the epoch with the highest matched accuracy there. We then report its accuracy on \emph{unseen} puzzles, which played no part in training or selection. We looked at the unseen puzzles many times while developing the models. The \emph{test split} was therefore kept aside. Every model of the main comparison on I-RAVEN was scored on it once, after all decisions had been made. The final models of the other experiments were later scored once on test puzzles as well, and all conclusions held (Appendix~\ref{sec:D.6}). In Chapter~\ref{ch:7} we select the epoch by exact accuracy, because matched accuracy is close to 100\% there for all models.
+\textbf{Four roles.} The model learns from the training puzzles. During training we evaluate it on 300 \emph{selection} puzzles, keep the epoch with the highest matched accuracy there, and report its accuracy on \emph{unseen} puzzles, which played no part in either step. But we looked at the unseen puzzles many times while developing the models, so the \emph{test split} was kept aside. Every model of the main comparison on I-RAVEN was scored on it once, after all decisions had been made. The final models of the other experiments were later scored once on test puzzles as well, and all conclusions held (Appendix~\ref{sec:D.6}). In Chapter~\ref{ch:7} we select the epoch by exact accuracy, because matched accuracy is close to 100\% there for all models.
 
 \textbf{Repeated runs.} The main models, the experiments with little data, and the comparisons of Chapter~\ref{ch:7} with 100 and 600 puzzles are trained with \textbf{three random seeds}, and we report the mean and the standard deviation. Some runs, among them the large ViT models and several control experiments, have only one seed. Section~\ref{sec:8.6} lists them. Baselines without regularisation have two.
 
-\textbf{Checks of the data.} Before building any model we made three checks (Appendix~\ref{sec:B.4}). First, in the inherited code the positions of objects in grid layouts were wrong for about a third of the puzzles, because I-RAVEN lists only the occupied positions. We now read the positions from the coordinates of the objects. Second, no puzzle occurs in more than one split. Third, the candidates alone give nothing away in I-RAVEN (Section~\ref{sec:2.1}).
+\textbf{Checks of the data.} Before building any model we made three checks (Appendix~\ref{sec:B.4}). The first was worth the effort: in the inherited code, the positions of objects in grid layouts were wrong for about a third of the puzzles, because I-RAVEN lists only the occupied positions. We now read them from the coordinates of the objects. The other two confirmed that no puzzle occurs in more than one split, and that the candidates alone give nothing away in I-RAVEN (Section~\ref{sec:2.1}).
 
-\section{Slot-based Vision Transformer object recognizer}\label{sec:4.3}
+\section{Reading the images}\label{sec:4.3}
 
 The relational models read a list of objects with their position, type, size and colour. In most experiments this list comes from the annotations of the dataset, and we then say that a model works \emph{from labels} (in the tables, ``XML labels''). To solve puzzles \emph{end to end}, from images, we first need a recognizer that produces the list.
 
@@ -63,7 +63,7 @@ Test split (14,000) & 99.40\% & 95.64\% \\
 
 Nearly all errors occur in one layout, the grid inside an outer figure, where the small inner shapes are hard to separate (95.56\% of its panels are read correctly).
 
-Two remarks on fairness. The recognizer is told which of the seven layouts it is looking at, as in earlier systems of this kind. This gives away very little, since a simple linear classifier on a coarse version of the pixels recognises the layout of 99.94\% of the test puzzles. Second, the recognizer and the solver are trained separately. The system works end to end when it is used, but it is not trained end to end.
+Two remarks on fairness. The recognizer is told which of the seven layouts it is looking at, as in earlier systems of this kind. This gives away very little, since a simple linear classifier on a coarse version of the pixels recognises the layout of 99.94\% of the test puzzles. And although the system works end to end when it is used, it is not trained end to end: recognizer and solver are trained separately.
 
 \section{The facet model}\label{sec:4.4}
 
@@ -81,7 +81,7 @@ The \emph{facet model} is our main solver. A \emph{facet} is one attribute of on
 \item \emph{The answer.} The rule is combined with the two panels of the question row, and the result is decoded into the description of the missing panel.
 \end{enumerate}
 
-In formulas, with learnable matrices as capital letters, this is the following. Here $x_{o,a}$ is the code of attribute $a$ of object $o$, $O(p, k)$ are the objects of component $k$ in panel $p$, $c(o)$ is the column of object $o$, and $N_j(o)$ are the objects at the same position in column $j$ of its row. The two complete rows are $\rho_1$ and $\rho_2$, each with panels $p_1, p_2, p_3$. The question row has the panels $p_6$ and $p_7$, and $k^*$ is the component to predict. The numbers on the right refer to the steps above.
+The same in formulas, for readers who want the details. Learnable matrices are capital letters, $x_{o,a}$ is the code of attribute $a$ of object $o$, $O(p, k)$ are the objects of component $k$ in panel $p$, $c(o)$ is the column of object $o$, and $N_j(o)$ are the objects at the same position in column $j$ of its row. The two complete rows are $\rho_1$ and $\rho_2$, each with panels $p_1, p_2, p_3$. The question row has the panels $p_6$ and $p_7$, and $k^*$ is the component to predict. The numbers on the right refer to the steps above.
 
 \begin{align*}
 f^{0}_{o,a} &= M^{0} x_{o,a} && \text{(1)}\\
@@ -121,22 +121,29 @@ The candidates, which the model never sees & 0 \\
 \end{tabularx}
 \end{center}
 
-The columns are named, so they cannot be exchanged (the difference is 0.5 to 1.0). This is intended, since Progression has a direction. The positions within a grid have no built-in symmetry either, because they enter as a vector of 22 bits. In words, the model assumes that a panel is an unordered collection of objects, that all attributes follow rules of the same kind, that the same rule holds in every row, and that objects at the same position belong together.
+The columns are named and cannot be exchanged (the difference is 0.5 to 1.0), which is intended, since Progression has a direction. The positions within a grid have no built-in symmetry either, because they enter as a vector of 22 bits. In words, the model assumes that a panel is an unordered collection of objects, that all attributes follow rules of the same kind, that the same rule holds in every row, and that objects at the same position belong together.
 
-\section{Controlled model variants}\label{sec:4.5}
+\section{Variants of the model}\label{sec:4.5}
 
-Chapters~\ref{ch:6} and \ref{ch:7} change one thing at a time in this model. This section introduces the variants by name. Appendix~\ref{sec:G.2} gives their numbers of weights and the options that produce them.
+Chapters~\ref{ch:6} and \ref{ch:7} change one thing at a time in this model. Each variant is explained where it is used; the table is only a map, to come back to when a name has slipped away. Appendix~\ref{sec:G.2} lists the options that produce the variants and their numbers of weights.
 
-\begin{itemize}
-\item \textbf{Labels and separate weights (Sections~\ref{sec:6.1} to \ref{sec:6.3}).} These remove a symmetry in the two ways of Section~\ref{sec:3.4}. \emph{Labels} tell the components or the attributes apart while all weights stay shared. \emph{Separate weights} give each component or attribute its own copy of the rules.
-\item \textbf{Copy links (Section~\ref{sec:6.5}).} For Constant and Distribute the answer already appears somewhere in the context. Copy links let the model pass a value from a context panel directly to the output. A \emph{gate}, a number between 0 and 1, decides how much of each panel is passed. There are two versions. With \emph{per-panel gates}, each panel has its own gate weights, so the model knows which panel is which, and the symmetry between rows 1 and 2 is lost. With \emph{content gates}, the gate depends only on what the panel contains, and the symmetry is kept.
-\item \textbf{Column roles (Section~\ref{sec:6.6}).} In rows of ten, the ten named columns are replaced by three roles: first, middle and last. The model averages over the eight middle columns and is therefore invariant under their permutations.
-\item \textbf{Two wrong symmetries (Section~\ref{sec:6.7}).} One version treats columns 1 and 2 alike, although the direction of a row matters. Another gives the values $v$ and $10 - v$ the same code, although they are different answers.
-\item \textbf{The value-axis model (Section~\ref{sec:6.2} and Chapter~\ref{ch:7}).} With thermometer codes, each value uses its own input weights. A model has to learn ``2 more than 17'' and ``2 more than 33'' separately. The value-axis model avoids this. It treats the values themselves as unnamed constants, arranged along an axis and connected by facts about their distance. A rule of the form ``the state at value $V$ depends on a panel with value $U$ at distance $k$`` then has one weight for each distance and none for a particular value. This is a convolution along the values. Without addition facts the model is exactly equivariant to shifts. With them it is not, because addition fixes a zero (Section~\ref{sec:3.3}). The model also contains some ready-made ingredients, such as running sums and counts of equal values. It is therefore a \emph{test model}. We compare its versions with each other and do not rank it against other solvers.
-\item \textbf{The facet model with unnamed values (Section~\ref{sec:7.9}).} This brings the central idea of the value-axis model into the facet model with column roles, without the ready-made ingredients. It exists in a version without and a version with addition facts, and is built for puzzles with a single object per panel. In file names it is called \texttt{facet\_axis}.
-\end{itemize}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}YYY@{}}
+\toprule
+Variant & What changes & Used in \\
+\midrule
+Labels; separate weights & A symmetry is removed, with or without keeping the weights shared (Section~\ref{sec:3.4}) & Sections~\ref{sec:6.2} to \ref{sec:6.4} \\
+Copy links & Values can pass directly from a context panel to the output & Section~\ref{sec:6.5} \\
+Column roles & The middle columns of a long row are treated alike & Section~\ref{sec:6.6} \\
+Two wrong symmetries & Columns 1 and 2, or the values $v$ and $10 - v$, are treated alike & Section~\ref{sec:6.7} \\
+Unnamed values & Values are no longer codes but unnamed constants, with or without addition facts & Section~\ref{sec:7.9} \\
+\bottomrule
+\end{tabularx}
+\end{center}
 
-\section{PyTorch and symbolic baselines}\label{sec:4.6}
+One further model is not a variant but a small laboratory of its own. In the facet model, every value has its own input weights, because each bit of a thermometer code is a separate input. The model has to learn ``2 more than 17'' and ``2 more than 33'' separately. The \textbf{value-axis model} treats the values themselves as unnamed constants, arranged along an axis and connected by facts about their distance. A rule of the form ``the state at value $V$ depends on a panel with value $U$ at distance $k$`` then has one weight vector for each distance and none for a particular value, which makes it a convolution along the values. Without addition facts the model is exactly equivariant to shifts. With them it is not, because addition fixes a zero (Section~\ref{sec:3.3}). It also contains some ready-made ingredients, such as running sums and counts of equal values, so we compare its versions with each other and do not rank it against other solvers.
+
+\section{Baselines}\label{sec:4.6}
 
 The neural baselines are written in PyTorch. They learn the same task as the facet model, from the same puzzles, with the same loss, the same selection of the epoch and the same scores. A program checks before every run that both sides compute the same targets (Appendix~\ref{sec:B.1}). On I-RAVEN the baselines have about as many weights as the facet model, roughly 265,000, unless we say otherwise. They differ in how much structure they contain:
 
