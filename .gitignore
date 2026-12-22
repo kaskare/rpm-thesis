@@ -17,6 +17,9 @@ __pycache__/
 # nested clone of the NVSA package (its own repository)
 neuro-vector-symbolic-architectures/
 
+# nested clone of the Overleaf thesis LaTeX repository
+rpm-thesis-text/
+
 # stray files named like command-line flags
 --checkpoint
 --sample

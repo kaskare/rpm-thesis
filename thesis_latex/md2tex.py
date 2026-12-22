@@ -2,6 +2,12 @@
 """Turn the thesis drafts in docs/thesis/ (Markdown) into LaTeX chapters for the ctuThesis2 class.
 
     python3 thesis_latex/md2tex.py            # writes thesis_latex/chapters/*.tex and thesis_latex/abstract-english.tex
+    python3 thesis_latex/md2tex.py --check    # writes nothing; exit code 1 if the LaTeX differs from what the drafts give
+    python3 thesis_latex/md2tex.py --force    # overwrite edits made in the LaTeX itself
+
+Edits made in the LaTeX (they arrive from Overleaf through sync_overleaf.sh) are not overwritten: if a file is no longer what this
+script last wrote (.md2tex_state.json) and the drafts would give something else, nothing is written and the differences are
+shown. Carry them into the drafts and run it again.
 
 What it converts:
 - headings: "Chapter N. Title" and "N.M Title" become \\chapter and \\section with labels ch:N and sec:N.M;
@@ -18,7 +24,7 @@ Unicode symbols (±, →, ≈, σ, superscript and subscript digits, ...) are le
 so they work in verbatim text too. After a run, check the output by hand: the converter is meant to save typing,
 not to be right about every corner of Markdown.
 """
-import os, re, sys
+import difflib, hashlib, json, os, re, sys
 
 SRC = "docs/thesis"
 OUT = "thesis_latex"
@@ -404,8 +410,40 @@ def convert(md, appendix=False):
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
-def main():
+def sha(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def write_all(files, mode):
+    """files: {path below OUT: text}. mode: write, check or force. Returns the exit code."""
+    state_path = os.path.join(OUT, ".md2tex_state.json")
+    state = json.load(open(state_path)) if os.path.exists(state_path) else {}
+    disk = {}
+    for f in files:
+        p = os.path.join(OUT, f)
+        disk[f] = open(p, encoding="utf-8").read() if os.path.exists(p) else None
+    differ = [f for f in files if disk[f] != files[f]]
+    if mode == "check":
+        print("the LaTeX is what the drafts give" if not differ else "the LaTeX differs from the drafts: " + ", ".join(differ))
+        return int(bool(differ))
+    edited = [f for f in differ if disk[f] is not None and state.get(f) != sha(disk[f])]
+    if edited and mode != "force":
+        for f in edited:
+            print("".join(difflib.unified_diff(files[f].splitlines(True), disk[f].splitlines(True), "from the drafts: " + f,
+                                               "in the LaTeX: " + f, n=0)))
+        print("NOTHING WRITTEN. These files were edited in the LaTeX, and the drafts give something else: " + ", ".join(edited)
+              + ".\nCarry the edits into docs/thesis/ and run this again (--force overwrites them).")
+        return 1
     os.makedirs(os.path.join(OUT, "chapters"), exist_ok=True)
+    for f, text in files.items():
+        open(os.path.join(OUT, f), "w", encoding="utf-8").write(text)
+    json.dump({f: sha(text) for f, text in files.items()}, open(state_path, "w"), indent=1, sort_keys=True)
+    return 0
+
+
+def main():
+    mode = {"--check": "check", "--force": "force"}.get(sys.argv[1] if len(sys.argv) > 1 else "", "write")
+    files = {}
     srcs = {n: open(os.path.join(SRC, n + ".md"), encoding="utf-8").read() for n in CHAPTERS + ["appendices"]}
     for s in srcs.values():
         for num, name in re.findall(r"!\[\*\*Figure ((?:[A-G]|\d+)\.\d+)\.\*\*.*?\]\(\.\./figures/([\w\-]+)\.png\)", s):
@@ -416,9 +454,9 @@ def main():
     abstract = intro[a:b].split("\n", 1)[1]
     kw = re.search(r"\*\*Keywords:\*\*\s*(.*?)(?:\n\s*\n|$)", abstract, flags=re.S)
     abstract = abstract[:kw.start()].strip() if kw else abstract
-    open(os.path.join(OUT, "abstract-english.tex"), "w", encoding="utf-8").write(convert(abstract))
+    files["abstract-english.tex"] = convert(abstract)
     if kw:
-        open(os.path.join(OUT, "keywords-english.txt"), "w", encoding="utf-8").write(" ".join(kw.group(1).split()) + "\n")
+        files["keywords-english.txt"] = " ".join(kw.group(1).split()) + "\n"
     srcs["abstract_introduction"] = intro[b:].replace("## Chapter 1.", "# Chapter 1.", 1).replace("\n### ", "\n## ")
     for k, n in enumerate(CHAPTERS, 1):
         tex = convert(srcs[n])
@@ -426,12 +464,15 @@ def main():
             if old not in tex:
                 print(f"ch{k}.tex: hand fix not applied, text not found: {old[:50]!r}")
             tex = tex.replace(old, new)
-        open(os.path.join(OUT, "chapters", f"ch{k}.tex"), "w", encoding="utf-8").write(tex)
-    open(os.path.join(OUT, "chapters", "appendices.tex"), "w", encoding="utf-8").write(convert(srcs["appendices"], True))
-    if missing:
-        print("citations not in CITES (left as text):", sorted(missing))
-    print("figures:", FIGS)
+        files[f"chapters/ch{k}.tex"] = tex
+    files["chapters/appendices.tex"] = convert(srcs["appendices"], True)
+    code = write_all(files, mode)
+    if mode != "check":
+        if missing:
+            print("citations not in CITES (left as text):", sorted(missing))
+        print("figures:", FIGS)
+    return code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
