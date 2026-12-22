@@ -653,6 +653,9 @@ seeds' spread, and 2.1 against 6000 (88.6 ± 1.0 against 90.7 ± 0.8).
 Matched on the 2368 puzzles with that pair: facet 97.6 (seeds 0–2: 97.7 ± 0.1), GNN B 97.4 (seeds 0–2: 97.4 ± 0.3), GNN A 89.5, object GNN 67.5,
 ViT rows built in 65.4, MLP 52.9, ViT 48.3. In seed 0 the facet model loses 2.2 points against 3000 puzzles and GNN B 5.3.
 GNN A has the same sharing as B plus labels, and loses 43.6.
+The matched references with the pair in training at 3000 puzzles, on the same 2368 puzzles (read from the runs'
+`rule_eval.json` on 2026-12-22): GNN A 97.4 / 97.6 / 97.3, GNN B 98.0 / 97.4 / 97.3 (97.6 ± 0.4). So in matched GNN A
+(one seed held out) loses 7.9 points, 97.4 to 89.5, and GNN B 0.2, 97.6 to 97.4; the 43.6 is exact size only.
 
 **Rows 1 ↔ 2 built into the ViT** (the same ViT with the two rows given as a set; same-size comparison in the learning curves
 above). Width 64: 79.1 → 89.4 at 6000 and 42.7 → 70.7 at 3000 (seed 0). Seeds 0 / 1 / 2 at 3000 (2026-11-22, jobs
@@ -1467,3 +1470,17 @@ the sample sd):
 | facet-axis without column averages | 100.0 ± 0.0 | 55.4 ± 9.2 | 59.0 ± 8.1 | – |
 | v3 | 98.3 ± 2.3 | 77.4 ± 7.2 | 56.4 ± 8.0 | 80.1 ± 11.9 |
 | v4 | 98.5 ± 2.3 | 92.4 ± 2.9 | 88.1 ± 1.7 | 91.5 ± 10.9; argmax 97.1 ± 2.5 |
+
+
+---
+
+## 17. Adversarial audit diagnostics (2026-12-13)
+
+Three fast zero-training diagnostics run on saved checkpoints and data to resolve open questions from the adversarial thesis review:
+
+1. **7-way I-RAVEN layout linear probe from raw context pixels (Section 4.3).** Closed-form ridge classifier on downsampled 16×16 mean+std pixel grids of the 8 context panels (`train` → `test`, 14,000 puzzles): **13,991 / 14,000 (99.94%)** overall — 100.0% (`2,000 / 2,000`) on `center_single`, `distribute_four`, `left-right`, `up-down`, `in-out`, and `in-out grid`, and **99.55%** (`1,991 / 2,000`) on `distribute_nine`.
+2. **Operator split (`+` vs `-`) of `tie12` Arithmetic on I-RAVEN-X 3×3 `0–10` (Section 6.7).** Unseen puzzles `6300–7299` (484 Arithmetic rows: 238 `+`, 224 `-`, 22 `b=0`; zero subtraction rows have $a < b$ on `test 8000–9999`):
+   - At 600 puzzles: plain `wrongsym_n3_m10_named_600` **76.2%** total (`+` **70.2%**, `-` **80.8%**); tied `wrongsym_n3_m10_tie12_600` **62.4%** total (`+` **73.5%**, +3.3 pts; `-` **47.3%**, −33.5 pts).
+   - At 6,000 puzzles: plain `facet_iravenx_n3_m10` **95.0%** total (`+` **92.9%**, `-` **96.9%**); tied `wrongsym_n3_m10_tie12` **89.9%** total (`+` **89.5%**, `-` **89.3%**).
+   - Post-fix `test.json` exacts (`8000–9999`, 2,000 puzzles): plain `99.6% / 97.7%` (6,000) and `95.7% / 82.6%` (600); `tie12` `98.9% / 94.3%` (6,000) and `92.6% / 78.4%` (600); `fold` (`6,000`) `47.2% / 14.3%` with `round(sum)` per-rule exact **21.1% Constant, 40.4% Progression, 9.3% Distribute, 25.8% Arithmetic**.
+3. **Cross-row value-overlap audit on `sum` (Sections 3.6.3, 7.4).** On `data/iravenx_twins/sum/`, `P(delta | d3)` is strictly uniform across valid offsets; preferring valid sum offsets appearing in rows 1–2 scores **4.8%** on unseen (507 rows) and **6.7%** on test (1,014 rows), below the 7.92% modal offset ceiling (binomial SE on 507 rows: **1.20** percentage points, so 9.7% is +1.48 SE).

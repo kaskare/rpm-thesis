@@ -80,8 +80,10 @@ The gain is largest with few puzzles and shrinks with more, once the model can l
   gain has gone by 6000.
 - **Equal size:** components 266k vs 266k, attributes 288k vs 288k, rows within 4%. Giving the "without" models the same widths instead
   (2–3× the weights) does not change this: 75.6 and 52.5.
-- **Value shift is not at equal size:** 10.8k vs 335k, with the rules given. Without the symmetry the model needs some
-  60× the data for the same accuracy.
+- **Value shift is not at equal size:** 10.8k vs 335k, with the rules given. With weights per value the model needs some
+  60× the data for the same accuracy. This row does not test the exact shift symmetry (2026-12-22): both models are given
+  `plus`, which breaks the uniform shift, so it measures sharing weights across values. The exact symmetry is measured
+  without `plus` on the twins: midpoint 60.3 ± 2.7 against 5.0 ± 0.5 at 100 puzzles.
 
 ## 3. Accuracy on full data and fewer weights
 

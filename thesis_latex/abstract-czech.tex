@@ -1,23 +1,6 @@
-% CHECK: Claude's translation of the English abstract; please read it as a native speaker before submitting.
-Neuronové sítě, které čtou přímo obrázky, dokážou řešit generované Ravenovy progresivní matice, ale jen s~velkým
-množstvím dat: vision transformer trénovaný na I-RAVEN vyřeší 19\,\% úloh při 1\,000 trénovacích úlohách na každé
-rozvržení a 93\,\% při 6\,000. Tato práce studuje alternativu, tedy strukturu vestavěnou do modelu před trénováním, a
-ptá se, jakou cenu má pro relační model vestavěná symetrie a zda ji lze poznat ještě před trénováním.
+% CHECK: Czech translation of the English abstract; please review before submitting.
+V~testu Ravenových progresivních matic má řešitel doplnit mřížku panelů tak, že odhalí pravidla, která platí v~jejích řádcích. Neuronové sítě se dokážou naučit řešit generované verze tohoto testu přímo z~obrázků, potřebují k~tomu však mnoho příkladů. Na datasetu I-RAVEN, který obsahuje sedm druhů rozvržení, vyřeší Vision Transformer trénovaný od nuly 19\,\% neviděných validačních úloh po 1\,000 trénovacích úlohách na rozvržení a 93\,\% po 6\,000. Modelu může stačit mnohem méně dat, je-li část struktury úlohy zabudována přímo do něj. Tato práce se zabývá jedním druhem takové struktury, symetrií, a klade si dvě otázky. Jakou hodnotu má zabudovaná symetrie pro relační model? A~lze tuto hodnotu předpovědět ještě před trénováním?
 
-Modely jsou liftované relační neuronové sítě v~PyNeuraLogic, v~nichž se šablona vážených pravidel pro každou úlohu
-zakotví (grounding) do jiné sítě. Dokazujeme, že šablona nedokáže rozlišit konstanty, které nepojmenovává. Symetrii
-lze tedy vestavět tím, že transformované věci zůstanou nepojmenované, a pak platí přesně pro všechna nastavení vah.
-Touto metodou stavíme model, který generuje chybějící panel z~grafu objektů úlohy, aniž by dostal pravidla nebo
-viděl kandidátní odpovědi. Na testovací sadě I-RAVEN dosahuje 97,2\,\% z~popisů objektů a 97,0\,\% end-to-end
-s~rozpoznávačem objektů, který se učí z~označených objektů každého panelu. Vision transformer, který dostává pouze
-označení odpovědi, dosahuje 93,1\,\% se šestinásobkem vah.
+Modely stavíme v~systému PyNeuraLogic, kde je model množinou vážených logických pravidel, takzvanou šablonou, a každá úloha se převede na vlastní výpočetní graf. Symetrie vstupuje do šablony jednoduše. Pokud pravidla nikde nejmenují věci, které daná transformace zaměňuje, zachází s~nimi model stejně při libovolném nastavení vah. Na tomto principu navrhujeme \emph{facetový model}, v~němž má každý atribut každého objektu vlastní uzel a který vytváří popis chybějícího panelu, aniž by viděl nabízené odpovědi. Na testovací sadě I-RAVEN dosahuje přesnosti 97,0\,\% z~anotací objektů a 96,8\,\% z~obrázků, které předem zpracuje samostatně trénovaný rozpoznávač objektů. Vision Transformer dosahuje 93,1\,\% při šestinásobném počtu parametrů. Grafová neuronová síť v~PyTorchi navržená stejným způsobem dosahuje 95,8\,\%, výsledek je tedy zásluhou návrhu, nikoli použitého frameworku. Se 300 trénovacími úlohami na rozvržení dosahuje facetový model už 90\,\%, zatímco Transformer nad výstupem téhož rozpoznávače k~tomu potřebuje asi desetkrát více úloh.
 
-Poté symetriím přiřazujeme cenu. Spočítání orbit tabulky pravidla pod symetrií modelu předpovídá, kolik dat
-symetrie ušetří a jaký strop nastaví, když ji pravidlo nesdílí. Ověřují to dvě pravidla shodná formou i velikostí,
-součet a střed. Z~600 úloh dosahuje model ekvivariantní vůči posunu, který čte odpověď z~řádku s~otázkou,
-91\,\% na středu a 6\,\% na součtu, jehož předpovězený strop je 7,9\,\%; když dostane sčítání jako znalost na pozadí, naučí se součet ze 100 úloh. Na
-benchmarku stojí odebrání symetrie posunu 61 procentních bodů přesnosti při 100 trénovacích úlohách a 2 body při
-6\,000. Symetrie mezi atributy objektu má, jak bylo spočteno před během experimentů, cenu dvoj- až trojnásobku
-trénovacích dat, a model bez ní jich tolik potřebuje navíc. Symetrie, která je v~rozporu s~daty, drží model u~stropu
-spočteného předem. Počty omezují, čeho může síť dosáhnout; zda toho dosáhne, závisí i~na tom, jak úlohu čte, a práce
-uvádí, kde za nimi zaostává.
+Hodnotu symetrie předpovídáme počítáním \emph{orbit}, tedy skupin případů, které symetrie považuje za jeden. Sdílí-li hledané pravidlo danou symetrii, udává počet orbit, kolik trénovacích dat se ušetří. Pokud ji nesdílí, dává horní mez přesnosti. Ověřujeme to na dvou pravidlech, která se liší právě v~tomto ohledu, na součtu a na středu dvou čísel. Model, který vidí pouze rozdíly mezi hodnotami, se po 600 úlohách naučí střed s~přesností 91,0\,\%, u~součtu však zůstává na 6,2\,\%, pod spočtenou mezí 7,9\,\%. Dostane-li model fakta o~sčítání, mez zmizí a součet dosáhne 98,2\,\% už po 100 úlohách. Na samotném benchmarku zvyšuje odebrání symetrie mezi atributy potřebu dat dvakrát až třikrát, jak jsme předem spočítali. S~nepojmenovanými hodnotami a s~dodanými fakty o~sčítání řeší facetový model úlohy datasetu I-RAVEN-X s~deseti sloupci (99,98\,\% na testovací sadě) a zvládá i hodnoty dvacetkrát větší než při trénování. Tyto výsledky ukazují, že se model naučí, kdy sčítat, nikoli jak sčítat: bez dodaných faktů vytvoří správně jen 10,3\,\% odpovědí na aritmetické pravidlo.

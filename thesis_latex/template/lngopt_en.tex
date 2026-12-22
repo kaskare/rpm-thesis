@@ -1,0 +1,98 @@
+\DeclareOption{english}{
+    % translations
+    \newcommand{\AbstractWord}{Abstract}
+    \newcommand{\AcronymsWord}{List of Acronyms}
+    \newcommand{\AppendicesWord}{Appendices}
+    \newcommand{\AreaWord}{Study major}
+    \newcommand{\AuthorWord}{Author}
+    \newcommand{\ConsultantWord}{Consultant}
+    \newcommand{\DeclarationWord}{Declaration}
+    \newcommand{\KeywordsWord}{Keywords}
+    \newcommand{\SupervisorWord}{Supervisor}
+    \newcommand{\ThanksWord}{Acknowledgement}
+    \newcommand{\ThesisTypeWord}{Type}
+    \newcommand{\TitleWord}{Title}
+    \newcommand{\YearWord}{Year}
+
+    % Czech metadata translations (required at CTU FEE for English theses)
+    \newcommand{\TitleCZ}{}
+    \newcommand{\titleCZ}[1]{\renewcommand{\TitleCZ}{#1}}
+    \newcommand{\AbstractCZ}{}
+    \newcommand{\abstractCZ}[1]{\renewcommand{\AbstractCZ}{#1}}
+    \newcommand{\KeywordsCZ}{}
+    \newcommand{\keywordsCZ}[1]{\renewcommand{\KeywordsCZ}{#1}}
+
+    % infotable at the beginning (metadata header in tabularx so long affiliations wrap cleanly;
+    % abstract & keywords flow across \textwidth to fit on one A4 page)
+    \newcommand{\makeAbstract}{
+      \newpage
+      \thispagestyle{empty}
+
+      {\setlength{\parindent}{0pt}%
+      {\em \TitleWord:}\par
+      \textbf{\fullTitle}\par\vspace{0.55em}
+      \noindent\begin{tabularx}{\textwidth}{@{}l X@{}}
+        {\em \AuthorWord:} & \@author \\[0.25em]
+        {\em \AreaWord:} & \obor \\
+        {\em \ThesisTypeWord:} & \druh \\[0.25em]
+        {\em \SupervisorWord:} & \vedouci \\
+        & \pracovisteVed
+        \ifx\konzultant\empty\else
+          \\[0.25em]
+          {\em \ConsultantWord:} & \konzultant \\
+          & \pracovisteKonz
+        \fi
+        \ifx\secondKonzultant\empty\else
+          \\[0.25em]
+          & \secondKonzultant \\
+          & \pracovisteSecKonz
+        \fi
+      \end{tabularx}\par
+      \vspace{0.6em}
+      {\em \AbstractWord:}\par\vspace{0.25em}
+      {\fontsize{10pt}{12.2pt}\selectfont\setlength{\parskip}{0.4em}\noindent\abstrEN\par}
+      \vspace{0.55em}
+      {\em \KeywordsWord:}\par\vspace{0.2em}
+      {\fontsize{10pt}{12.2pt}\selectfont\noindent\keyword\par}}
+
+      \ifx\AbstractCZ\empty\else
+        \newpage
+        \thispagestyle{empty}
+        \begin{otherlanguage}{czech}
+        {\setlength{\parindent}{0pt}%
+        {\em Název práce:}\par
+        \textbf{\TitleCZ}\par\vspace{0.55em}
+        \noindent\begin{tabularx}{\textwidth}{@{}l X@{}}
+          {\em Autor:} & \@author
+        \end{tabularx}\par
+        \vspace{0.6em}
+        {\em Abstrakt:}\par\vspace{0.25em}
+        {\fontsize{10pt}{12.2pt}\selectfont\setlength{\parskip}{0.4em}\noindent\AbstractCZ\par}
+        \vspace{0.55em}
+        {\em Klíčová slova:}\par\vspace{0.2em}
+        {\fontsize{10pt}{12.2pt}\selectfont\noindent\KeywordsCZ\par}}
+        \end{otherlanguage}
+      \fi
+    }
+
+    % Mathematics "Definition-Theorem-Proof"
+    \theoremstyle{definition}
+    \newtheorem{define}{Definition}[section]
+    \newtheorem{theorem}[define]{Theorem}
+    \newtheorem{lemma}[define]{Lemma}
+    \newtheorem{comment}{Comment}
+    \newtheorem{example}{Example}
+
+    % misc
+    \newcommand{\abstract}[1]{
+      \renewcommand{\abstrEN}{#1}
+    }
+
+    \newcommand{\inCityDay}{Prague, }
+    \newcommand{\city}[1]{\renewcommand{\inCityDay}{#1, }}
+
+    \newcommand{\BP}{Bachelor's thesis}
+    \newcommand{\VU}{Research project}
+    \newcommand{\DP}{Master's thesis}
+    \sisetup{output-decimal-marker={.}}
+}

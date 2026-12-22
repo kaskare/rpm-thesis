@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 OUT = "docs/figures/twins_sum_midpoint"
-SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
+SURFACE, INK, INK2, MUTED, GRID, AXIS = "#ffffff", "#0b0b0b", "#52514e", "#898781", "#e4e4e0", "#c3c2b7"
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"       # categorical slots 1-3, validated all-pairs (light)
 
 N3 = [100, 600, 6000]
@@ -39,8 +39,8 @@ SD = {      # rule -> series -> sd over seeds 1-3 at 100 and 600 puzzles
     "midpoint": {"conv": [2.7, 3.4], "plus": [3.9, 1.8], "pervalue": [0.5, 0.9]},
 }
 SERIES = {   # key -> (legend label, colour, marker)
-    "conv": ("convolution along the values (14,785 weights)", BLUE, "o"),
-    "plus": ("convolution + learned use of plus (19,937 weights)", ORANGE, "s"),
+    "conv": ("shift symmetry, shared weights (14,785)", BLUE, "o"),
+    "plus": ("the same, with addition facts (19,937)", ORANGE, "s"),
     "pervalue": ("weights per value, no symmetry", AQUA, "^"),
 }
 CEILING = 100 * 97 / 1225   # 7.9
@@ -58,8 +58,8 @@ def main():
         ax.set_xscale("log")
         ax.set_xlim(70, 9500)
         ax.set_ylim(0, 104)
-        ax.set_xticks([100, 300, 600, 6000])
-        ax.set_xticklabels(["100", "300", "600", "6000"])
+        ax.set_xticks([100, 600, 6000])
+        ax.set_xticklabels(["100", "600", "6,000"])
         ax.minorticks_off()
         ax.set_yticks([0, 25, 50, 75, 100])
         ax.grid(axis="y", color=GRID, linewidth=0.6)
@@ -83,16 +83,16 @@ def main():
         if rule == "sum":
             ax.axhline(CEILING, color=INK2, linewidth=0.9, linestyle=(0, (5, 3)), zorder=2)
             ax.text(75, CEILING + 2.5, f"ceiling {CEILING:.1f}", fontsize=7, color=INK2, va="bottom")
-            ax.text(6600, CEILING + 2.5, "convolution 7.1", fontsize=7, color=INK, va="bottom", ha="center")
-            ax.text(640, 99.7 - 6, "with plus 99.7", fontsize=7, color=INK, va="top")
+            ax.text(6600, CEILING + 2.5, "shift symmetry 7.1", fontsize=7, color=INK, va="bottom", ha="center")
+            ax.text(640, 99.7 - 6, "with addition facts 99.7", fontsize=7, color=INK, va="top")
             ax.text(5600, 69.8 + 4, "per value 69.8", fontsize=7, color=INK, va="bottom", ha="center")
         else:
             ax.text(6600, 100 + 1.5, "counting learner 100", fontsize=7, color=INK2, va="bottom", ha="right")
-            ax.text(6600, 92.7 - 3.5, "convolution 92.7", fontsize=7, color=INK, va="top", ha="center")
-            ax.annotate("with plus 91.7", xy=(640, 90.6), xytext=(1300, 70), fontsize=7, color=INK, ha="center",
+            ax.text(6600, 92.7 - 3.5, "shift symmetry 92.7", fontsize=7, color=INK, va="top", ha="center")
+            ax.annotate("with addition facts 91.7", xy=(640, 90.6), xytext=(1300, 70), fontsize=7, color=INK, ha="center",
                         arrowprops=dict(arrowstyle="-", color=MUTED, linewidth=0.7))
-            ax.text(9300, 61, "per value 75.2", fontsize=7, color=INK, va="center", ha="right")
-            ax.annotate("0 of 101 rows with an unseen\nfirst step right, at each seed", xy=(100, 60.3), xytext=(118, 34),
+            ax.text(8500, 41, "per value 75.2", fontsize=7, color=INK, va="center", ha="right")
+            ax.annotate("0 of 101 rows with a\nnew step, each seed", xy=(102, 57.5), xytext=(110, 36),
                         fontsize=6.5, color=INK2, arrowprops=dict(arrowstyle="-", color=MUTED, linewidth=0.7))
     axes[0].set_ylabel("exact on unseen puzzles (%)")
 
@@ -100,9 +100,9 @@ def main():
                for _, c, m in SERIES.values()]
     labels = [lab for lab, _, _ in SERIES.values()]
     handles += [plt.Line2D([], [], color=MUTED, linewidth=1.2, linestyle=(0, (1.5, 2)))]
-    labels += ["counting learner with the convolution's move only"]
+    labels += ["counting learner with the shift symmetry"]
     handles += [plt.Line2D([], [], color=INK2, linewidth=0.9, linestyle=(0, (5, 3)))]
-    labels += ["ceiling on sum for that move: 97 first steps / 1,225 rows"]
+    labels += ["ceiling on the sum: 97 orbits / 1,225 rows"]
     fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=7, handlelength=2.6,
                columnspacing=1.6, bbox_to_anchor=(0.5, -0.01))
     fig.tight_layout(rect=(0, 0.17, 1, 1), w_pad=2.0)

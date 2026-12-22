@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the thesis drafts in docs/thesis/ (Markdown) into LaTeX chapters for the ctuthesis class.
+"""Turn the thesis drafts in docs/thesis/ (Markdown) into LaTeX chapters for the ctuThesis2 class.
 
     python3 thesis_latex/md2tex.py            # writes thesis_latex/chapters/*.tex and thesis_latex/abstract-english.tex
 
@@ -35,7 +35,8 @@ CITES = {
     ("Cohen and Welling", "2016"): "cohen2016group", ("Elesedy and Zaidi", "2021"): "elesedy2021provably",
     ("Finzi et al.", "2021"): "finzi2021residual", ("Gallier", "2011"): "gallier2011geometric",
     ("Geirhos et al.", "2020"): "geirhos2020shortcut", ("Hersche et al.", "2023"): "hersche2023neuro",
-    ("Hersche et al.", "2024"): "hersche2024towards", ("Hu et al.", "2021"): "hu2021stratified",
+    ("Hersche et al.", "2024"): "hersche2024towards", ("Hersche et al.", "2024a"): "hersche2024towards",
+    ("Hersche et al.", "2024b"): "hersche2024probabilistic", ("Hu et al.", "2021"): "hu2021stratified",
     ("Kondor and Trivedi", "2018"): "kondor2018generalization", ("Lake et al.", "2017"): "lake2017building",
     ("Liu et al.", "2023"): "liu2023omnigrok", ("Marcus", "2018"): "marcus2018deep",
     ("Małkiński and Mańdziuk", "2025a"): "malkinski2025airaven", ("Małkiński and Mańdziuk", "2025b"): "malkinski2025deep",
@@ -59,12 +60,7 @@ CITES = {
 }
 NAME = r"[A-ZŠŁ][\w'\-]+(?: (?:and|&) [A-ZŠŁ][\w\-]+| et al\.)?"
 EXTRA = r"(?:Section|Sections|Theorem|Lemma|Table|Proposition|Chapter|Definition|p\.|pp\.)[^;)]*"
-POST = {   # exact replacements in the LaTeX output, per chapter file: the places the converter cannot know
-    "ch3.tex": [
-        (r"We write it val\_F(a).", r"We write it \(\mathrm{val}_F(a)\)."),
-        ("\nval\\_σ(F)(σ(a)) = val\\_F(a).\n", "\n\\[ \\mathrm{val}_{\\sigma(F)}(\\sigma(a)) = \\mathrm{val}_F(a). \\]\n"),
-    ],
-}
+POST = {}  # exact replacements in the LaTeX output, per chapter file: the places the converter cannot know
 FIGS = {}            # "2.1" -> "iraven_puzzle", filled from the image lines before conversion
 missing = set()
 
@@ -114,18 +110,25 @@ def refs(s, P):
     s = re.sub(r"\b(Chapters?) (\d+(?:(?:, | and | to |–)\d+)*)(?![\d.]*\d)", chaps, s)
 
     def figs(m):
-        nums = re.findall(r"\d+\.\d+", m.group(2))
+        nums = re.findall(r"(?:[A-G]|\d+)\.\d+", m.group(2))
         out = m.group(2)
         for n in nums:
             out = out.replace(n, P(rf"\ref{{fig:{FIGS.get(n, n)}}}"), 1)
         return m.group(1) + P("~") + out
-    s = re.sub(r"\b(Figures?) (\d+\.\d+(?: and \d+\.\d+)?)", figs, s)
-    s = re.sub(r"\bAppendix ([A-F])\.(\d+)\b", lambda m: P("Appendix~") + P(rf"\ref{{sec:{m.group(1)}.{m.group(2)}}}"), s)
-    s = re.sub(r"\bAppendix ([A-F])\b", lambda m: P("Appendix~") + P(rf"\ref{{app:{m.group(1)}}}"), s)
+    s = re.sub(r"\b(Figures?) ((?:[A-G]|\d+)\.\d+(?: and (?:[A-G]|\d+)\.\d+)?)", figs, s)
+    s = re.sub(r"\bAppendix ([A-G])\.(\d+)\b", lambda m: P("Appendix~") + P(rf"\ref{{sec:{m.group(1)}.{m.group(2)}}}"), s)
+    s = re.sub(r"\bAppendix ([A-G])\b", lambda m: P("Appendix~") + P(rf"\ref{{app:{m.group(1)}}}"), s)
     return s
 
 
 def cites(s, P):
+    def narrative_multi(m):
+        k1, k2 = cite_key(m.group(1), m.group(2)), cite_key(m.group(1), m.group(3))
+        if not (k1 and k2):
+            return m.group(0)
+        return P(rf"\citet{{{k1},{k2}}}")
+    s = re.sub(rf"({NAME}) \((\d{{4}}[a-z]?), (\d{{4}}[a-z]?)\)", narrative_multi, s)
+
     def narrative(m):
         k = cite_key(m.group(1), m.group(2))
         if not k:
@@ -133,6 +136,13 @@ def cites(s, P):
         extra = m.group(3)[2:] if m.group(3) else ""
         return P(rf"\citet[{esc(extra)}]{{{k}}}" if extra else rf"\citet{{{k}}}")
     s = re.sub(rf"({NAME}) \((\d{{4}}[a-z]?)((?:, {EXTRA})?)\)", narrative, s)
+
+    def inline_multi(m):
+        k1, k2 = cite_key(m.group(1), m.group(2)), cite_key(m.group(1), m.group(3))
+        if not (k1 and k2):
+            return m.group(0)
+        return P(rf"\citealp{{{k1},{k2}}}")
+    s = re.sub(rf"({NAME}),? (\d{{4}}[a-z]?), (\d{{4}}[a-z]?)\b", inline_multi, s)
 
     def inline_(m):
         k = cite_key(m.group(1), m.group(2))
@@ -144,62 +154,159 @@ def cites(s, P):
     return s
 
 
+def code_span(text):
+    out = esc(text)
+    if len(text) >= 18 and ("/" in text or "_" in text):
+        out = out.replace("/", r"/\allowbreak{}").replace(r"\_", r"\_\allowbreak{}")
+    return r"\texttt{" + out + "}"
+
+
+def normalize_bibtex_cites(s):
+    """Convert internal \\citealp markers into numeric natbib/BibTeX \\cite commands."""
+    # Merge adjacent bare \citealp{...}; \citealp{...} into a single \citealp{k1,k2}
+    prev = None
+    while prev != s:
+        prev = s
+        s = re.sub(r"\\citealp\{([^}]+)\};\s*\\citealp\{([^}]+)\}", r"\\citealp{\1,\2}", s)
+    # Parenthesized standalone citation(s) with optional note -> ~\cite[...]{...}
+    s = re.sub(r"\s*\(\\citealp(\[[^\]]*\])?\{([^}]+)\}\)", r"~\\cite\1{\2}", s)
+    # Parenthesized pair where the second has an optional note (e.g. Baez; Gallier, Lemma 2.2.1)
+    s = re.sub(
+        r"\s*\(\\citealp\{([^}]+)\};\s*\\citealp(\[[^\]]*\])\{([^}]+)\}\)",
+        r"~\\cite{\1}, \\cite\2{\3}",
+        s,
+    )
+    # Any remaining \citealp (inside mixed parens like "(LRNNs; ...)" or "of ...") -> \cite
+    s = s.replace(r"\citealp", r"\cite")
+    return s
+
+
 def inline(s):
     P = Protect()
-    s = re.sub(r"`([^`]+)`", lambda m: P(r"\texttt{" + esc(m.group(1)) + "}"), s)
-    s = re.sub(r"\$([^$\n]+?)\$", lambda m: P(r"\(" + m.group(1) + r"\)"), s)       # inline LaTeX math, as written
+    s = re.sub(r"`([^`]+)`", lambda m: P(code_span(m.group(1))), s)
+    s = re.sub(r"\$([^$\n]+?)\$", lambda m: P("$" + m.group(1) + "$"), s)           # inline LaTeX math, as written
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", lambda m: m.group(1) + " " + P(r"\url{" + m.group(2) + "}"), s)
     s = cites(s, P)
     s = refs(s, P)
     s = esc(s)
     s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\\emph{\1}", s)
-    s = re.sub(r'(^|(?<=[\s(\[{\x00–/]))"', "``", s)
+    s = re.sub(r'(^|(?<=[\s(\[{\x00–—/]))"', "``", s)
     s = s.replace('"', "''")
     s = s.replace("§", r"\S{}")
-    return P.restore(s)
+    return normalize_bibtex_cites(P.restore(s))
 
 
 # --------------------------------------------------------------------------------------------------- blocks
+def split_table_row(line):
+    """Split a Markdown pipe-table row on '|' outside inline code (`...`) and math ($...$)."""
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells, buf, in_code, in_math = [], [], False, False
+    for ch in s:
+        if ch == "`" and not in_math:
+            in_code = not in_code
+            buf.append(ch)
+        elif ch == "$" and not in_code:
+            in_math = not in_math
+            buf.append(ch)
+        elif ch == "|" and not in_code and not in_math:
+            cells.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    cells.append("".join(buf).strip())
+    return cells
+
+
+def plain_width(cell):
+    s = re.sub(r"\*\*|\*|`|\$", "", cell)
+    s = s.replace("\\times", "x").replace("\\leftrightarrow", "<->").replace("\\to", "->")
+    return len(s.strip())
+
+
 def table(lines):
-    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines]
+    rows = [split_table_row(l) for l in lines]
     rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r if c)]
     n = max(len(r) for r in rows)
     rows = [r + [""] * (n - len(r)) for r in rows]
-    width = [max(len(r[j]) for r in rows) for j in range(n)]
+    width = [max(plain_width(r[j]) for r in rows) for j in range(n)]
     cells = [[inline(c) for c in r] for r in rows]
     body = [" & ".join(r) + r" \\" for r in cells]
     head, rest = body[0], body[1:]
-    if sum(width) <= 80:
+
+    # Choose font size and tabcolsep so every table fits 150 mm without crushing X/Y columns
+    total_chars = sum(width)
+    if len(rows) > 16:
+        spec = "@{}" + "".join("Y" if w > 18 else "l" for w in width) + "@{}"
+        if "Y" not in spec:
+            spec = "@{}" + "Y" * n + "@{}"
+        return ["", r"{\footnotesize\setlength{\tabcolsep}{3.5pt}", rf"\begin{{xltabular}}{{\linewidth}}{{{spec}}}",
+                r"\toprule", head, r"\midrule", r"\endhead"] + rest + [r"\bottomrule", r"\end{xltabular}}", ""]
+
+    if n <= 5 and total_chars <= 74:
         spec = "@{}" + "l" * n + "@{}"
         return ["", r"\begin{center}\small", rf"\begin{{tabular}}{{{spec}}}", r"\toprule", head, r"\midrule"] + rest + \
                [r"\bottomrule", r"\end{tabular}", r"\end{center}", ""]
-    spec = "@{}" + "".join("Y" if w > 18 else "l" for w in width) + "@{}"
-    if "Y" not in spec:
-        spec = "@{}" + "Y" * n + "@{}"
-    if len(rows) > 22:
-        return ["", r"{\small", rf"\begin{{xltabular}}{{\linewidth}}{{{spec}}}", r"\toprule", head, r"\midrule",
-                r"\endhead"] + rest + [r"\bottomrule", r"\end{xltabular}}", ""]
-    return ["", r"\begin{center}\small", rf"\begin{{tabularx}}{{\linewidth}}{{{spec}}}", r"\toprule", head,
-            r"\midrule"] + rest + [r"\bottomrule", r"\end{tabularx}", r"\end{center}", ""]
+
+    # Estimate natural width in mm for fixed 'l' columns at \small (1.75 mm/ch, 4.2 mm gap)
+    size_cmd, tabsep, ch_mm, gap_mm = r"\small", "", 1.75, 4.2
+    if n >= 8 or total_chars > 105:
+        size_cmd, tabsep, ch_mm, gap_mm = r"\scriptsize", r"\setlength{\tabcolsep}{3pt}", 1.25, 2.2
+    elif n >= 6 or total_chars > 82:
+        size_cmd, tabsep, ch_mm, gap_mm = r"\footnotesize", r"\setlength{\tabcolsep}{4pt}", 1.50, 2.9
+
+    # Assign 'l' only to genuinely short columns (and keep fixed width <= 95 mm so Y columns always have generous width)
+    is_y = [w > 16 for w in width]
+    if not any(is_y):
+        is_y = [True] * n
+    # While fixed 'l' columns + gaps would leave < 24 mm per Y column, convert the widest 'l' column to 'Y'
+    while True:
+        fixed_mm = sum(width[j] * ch_mm for j in range(n) if not is_y[j]) + (n - 1) * gap_mm
+        y_cnt = sum(is_y)
+        rem_y = (150.0 - fixed_mm) / y_cnt if y_cnt else 0.0
+        if rem_y >= 22.0 or all(is_y):
+            break
+        widest_l = max((j for j in range(n) if not is_y[j]), key=lambda j: width[j])
+        is_y[widest_l] = True
+
+    spec = "@{}" + "".join("Y" if y else "l" for y in is_y) + "@{}"
+    # If even with all Y columns at \scriptsize the table has >= 9 dense columns, use \resizebox on a clean tabular
+    if n >= 9 and sum(width) * ch_mm + (n - 1) * gap_mm > 152.0:
+        pure_spec = "@{}" + "l" * n + "@{}"
+        return ["", r"\begin{center}" + tabsep,
+                r"\resizebox{\linewidth}{!}{%",
+                rf"\begin{{tabular}}{{{pure_spec}}}", r"\toprule", head, r"\midrule"] + rest + \
+               [r"\bottomrule", r"\end{tabular}}", r"\end{center}", ""]
+
+    return ["", r"\begin{center}" + size_cmd + tabsep, rf"\begin{{tabularx}}{{\linewidth}}{{{spec}}}", r"\toprule",
+            head, r"\midrule"] + rest + [r"\bottomrule", r"\end{tabularx}", r"\end{center}", ""]
 
 
 def listing(lines):
     """Nested itemize/enumerate from list lines; continuation lines are joined to their item."""
-    items = []                                    # (indent, kind, text)
+    items = []                                    # (indent, kind, start_num, text)
     for l in lines:
         m = re.match(r"^(\s*)(-|\d+\.) (.*)$", l)
         if m:
-            items.append([len(m.group(1)), "enumerate" if m.group(2)[0].isdigit() else "itemize", m.group(3)])
+            is_num = m.group(2)[0].isdigit()
+            start_num = int(m.group(2)[:-1]) if is_num else None
+            items.append([len(m.group(1)), "enumerate" if is_num else "itemize", start_num, m.group(3)])
         else:
-            items[-1][2] += " " + l.strip()
+            items[-1][3] += " " + l.strip()
     out, stack = [], []
-    for ind, kind, text in items:
+    for ind, kind, start_num, text in items:
         while stack and ind < stack[-1][0]:
             out.append(rf"\end{{{stack.pop()[1]}}}")
         if not stack or ind > stack[-1][0]:
             stack.append((ind, kind))
             out.append(rf"\begin{{{kind}}}")
+            if kind == "enumerate" and start_num is not None and start_num > 1:
+                counter = ["enumi", "enumii", "enumiii", "enumiv"][min(len(stack) - 1, 3)]
+                out.append(rf"\setcounter{{{counter}}}{{{start_num - 1}}}")
         out.append(r"\item " + inline(text))
     while stack:
         out.append(rf"\end{{{stack.pop()[1]}}}")
@@ -207,10 +314,12 @@ def listing(lines):
 
 
 def figure(line):
-    m = re.match(r"!\[\*\*Figure (\d+\.\d+)\.\*\* (.*)\]\(\.\./figures/([\w\-]+)\.png\)\s*$", line)
+    m = re.match(r"!\[\*\*Figure ((?:[A-G]|\d+)\.\d+)\.\*\* (.*)\]\(\.\./figures/([\w\-]+)\.png\)\s*$", line)
     num, cap, name = m.groups()
+    short = cap.split(". ", 1)[0].rstrip(".")
+    cap_cmd = rf"\caption[{{{inline(short)}}}]{{{inline(cap)}}}" if ". " in cap else rf"\caption{{{inline(cap)}}}"
     return ["", r"\begin{figure}[tbp]", r"\centering", rf"\includegraphics[width=\linewidth]{{figures/{name}}}",
-            rf"\caption{{{inline(cap)}}}\label{{fig:{name}}}", r"\end{figure}", ""]
+            rf"{cap_cmd}\label{{fig:{name}}}", r"\end{figure}", ""]
 
 
 def heading(line, appendix):
@@ -219,10 +328,10 @@ def heading(line, appendix):
     m = re.match(r"Chapter (\d+)\. (.*)", text)
     if m:
         return [rf"\chapter{{{inline(m.group(2))}}}\label{{ch:{m.group(1)}}}", ""]
-    m = re.match(r"Appendix ([A-F])\. (.*)", text)
+    m = re.match(r"Appendix ([A-G])\. (.*)", text)
     if m:
         return [rf"\chapter{{{inline(m.group(2))}}}\label{{app:{m.group(1)}}}", ""]
-    m = re.match(r"([A-F]|\d+)((?:\.\d+)+) (.*)", text)
+    m = re.match(r"([A-G]|\d+)((?:\.\d+)+) (.*)", text)
     if m:
         num = m.group(1) + m.group(2)
         cmd = {1: "section", 2: "subsection", 3: "subsubsection"}[num.count(".")]
@@ -299,7 +408,7 @@ def main():
     os.makedirs(os.path.join(OUT, "chapters"), exist_ok=True)
     srcs = {n: open(os.path.join(SRC, n + ".md"), encoding="utf-8").read() for n in CHAPTERS + ["appendices"]}
     for s in srcs.values():
-        for num, name in re.findall(r"!\[\*\*Figure (\d+\.\d+)\.\*\*.*?\]\(\.\./figures/([\w\-]+)\.png\)", s):
+        for num, name in re.findall(r"!\[\*\*Figure ((?:[A-G]|\d+)\.\d+)\.\*\*.*?\]\(\.\./figures/([\w\-]+)\.png\)", s):
             FIGS[num] = name
     intro = srcs["abstract_introduction"]
     a = intro.index("## Abstract")
