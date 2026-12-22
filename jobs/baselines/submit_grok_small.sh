@@ -20,8 +20,12 @@
 # what picks the epoch (default arithmetic), SEED the seed. The same recipe on the mixed-rule puzzles, the benchmark
 # setting, separates the mixing of rules from the regularisation of the earlier mixed run (dropout 0.3, decay 0.5):
 #   DATA=iravenx_n10_m50 N=6000 WD=0 SCALE=1 STEPS=40000 SELECT=matched SEED=0 sbatch jobs/baselines/submit_grok_small.sh
+# ARCH picks the model (default attr-rel, GNN B). GNN A with the recipe GNN B had on the mixed rules (2026-12-22):
+#   for S in 0 1; do ARCH=attr-abs DATA=iravenx_n10_m50 N=6000 WD=0 SCALE=1 STEPS=40000 SELECT=matched SEED=$S \
+#       sbatch -J gnnA_s$S jobs/baselines/submit_grok_small.sh; done
 
 N=${N:?set N, the number of training puzzles}
+ARCH=${ARCH:-attr-rel}
 WD=${WD:-0.1}; B2=${B2:-0.999}; SCALE=${SCALE:-16}; STEPS=${STEPS:-300000}
 DATA=${DATA:-iravenx_arith}; SELECT=${SELECT:-arithmetic}; SEED=${SEED:-0}
 PER=$(( (N + 63) / 64 ))
@@ -31,7 +35,7 @@ source /mnt/appl/software/Anaconda3/2024.02-1/etc/profile.d/conda.sh
 conda activate nvsa
 cd /home/kassyask/neuro-vector-symbolic-architectures-raven
 nvidia-smi -L
-echo "${DATA}, N ${N}, width ${SCALE}x, seed ${SEED}, select ${SELECT}, decay ${WD}, beta2 ${B2}: ${PER} steps per epoch, ${EPOCHS} epochs, evaluation every ${EVAL}, warm-up ${WARM}"
-python core/baselines/train_baseline.py --data ${DATA} --arch attr-rel --seed ${SEED} --scale ${SCALE} --n-train ${N} --epochs ${EPOCHS} \
+echo "${ARCH}, ${DATA}, N ${N}, width ${SCALE}x, seed ${SEED}, select ${SELECT}, decay ${WD}, beta2 ${B2}: ${PER} steps per epoch, ${EPOCHS} epochs, evaluation every ${EVAL}, warm-up ${WARM}"
+python core/baselines/train_baseline.py --data ${DATA} --arch ${ARCH} --seed ${SEED} --scale ${SCALE} --n-train ${N} --epochs ${EPOCHS} \
     --eval-every ${EVAL} --batch 64 --lr 1e-3 --warmup ${WARM} --clip 1 --wd ${WD} --beta2 ${B2} --dropout 0 \
     --train-eval $(( N < 1000 ? N : 1000 )) --select ${SELECT} --resume --tag grok_n${N}_wd${WD}$([ "${B2}" = 0.999 ] || echo _b2${B2})

@@ -44,6 +44,7 @@ def make_fig_5_1():
         ("Facet (labels, 3 seeds)",    [90.4, 94.4, 96.4, 96.9], [0.3, 0.3, 0.3, 0.4], BLUE,   "-",  "o", 1.9),
         ("Facet end to end (3 seeds)", [90.1, 94.2, 96.1, 96.7], [0.2, 0.3, 0.3, 0.4], TEAL,   "--", "s", 1.6),
         ("Attribute GNN B (3 seeds)",  [86.8, 94.2, 96.1, 95.8], [1.1, 0.6, 0.8, 1.0], PURPLE, "-.", "^", 1.4),
+        ("Per-attribute MLP (3 seeds)", [56.2, 79.1, 90.7, 94.7], [0.3, 0.3, 0.2, 0.1], "#b8860b", ":", "p", 1.5),
         ("Object GNN (3 seeds)",       [28.8, 67.7, 86.7, 90.3], [0.7, 1.3, 0.5, 0.9], GRAY,   "-",  "D", 1.3),
         ("Recognizer + Transformer 64", [18.9, 35.9, 87.6, 91.4], None,                 ORANGE, "--", "v", 1.5),
         ("ViT 224",                    [15.6, 18.6, 45.8, 93.4], None,                 RED,    "-",  "P", 1.7),
@@ -69,7 +70,7 @@ def make_fig_5_1():
     # The gap at 300 puzzles between two models that read the same recognizer; it does not say which property earns it
     ax1.annotate("", xy=(300, 88.5), xytext=(300, 20.8),
                  arrowprops=dict(arrowstyle="<->", color=INK, lw=0.85, shrinkA=1, shrinkB=1))
-    ax1.text(335, 77, "71 points apart,\nsame object labels", fontsize=6.4, color=INK,
+    ax1.text(332, 79.5, "71 points apart,\nsame labels", fontsize=6.4, color=INK,
              va="center", ha="left",
              bbox=dict(boxstyle="round,pad=0.22", fc="#ffffff", ec=GRID, lw=0.7))
 

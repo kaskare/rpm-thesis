@@ -1,21 +1,21 @@
 \chapter{How well the model solves the puzzles}\label{ch:5}
 
-How well does the facet model solve the puzzles, and which of its properties are responsible? We first compare it with our baselines and with published solvers on I-RAVEN (Sections~\ref{sec:5.1} and \ref{sec:5.2}), then replace the labels by images (Section~\ref{sec:5.3}) and take away training data (Section~\ref{sec:5.4}), which turns out to be the most revealing test. After that we check whether the framework matters (Section~\ref{sec:5.5}), look at the remaining errors (Section~\ref{sec:5.6}), and move on to the longer puzzles of I-RAVEN-X (Section~\ref{sec:5.7}). Section~\ref{sec:5.8} states what all this costs in time and memory.
+This chapter evaluates the facet model and identifies the properties responsible for its performance. We first compare it with our baselines and with published solvers on I-RAVEN (Sections~\ref{sec:5.1} and \ref{sec:5.2}), then replace the labels by images (Section~\ref{sec:5.3}) and vary the amount of training data (Section~\ref{sec:5.4}), which turns out to be the most informative comparison. We then examine the role of the framework (Section~\ref{sec:5.5}) and the remaining errors (Section~\ref{sec:5.6}), before turning to the longer puzzles of I-RAVEN-X (Section~\ref{sec:5.7}) and to the computational cost (Section~\ref{sec:5.8}).
 
-Results are written as \texttt{matched (exact)} in percent (Section~\ref{sec:4.1}). A value with ± is the mean and standard deviation over three seeds. A value without ± comes from one seed unless the text says otherwise.
+Results are reported as \texttt{matched (exact)} in percent (Section~\ref{sec:4.1}). Values with ± are the mean and standard deviation over three seeds; values without ± come from a single seed unless stated otherwise.
 
 \section{Results on the test split}\label{sec:5.1}
 
-Every model in the table was scored once on the 14,000 test puzzles, after all decisions had been made.
+Every model in the table was evaluated once on the 14,000 test puzzles, after all design decisions had been made.
 
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}YlYY@{}}
 \toprule
-Model & Weights & Reads & Test: matched (exact) \\
+Model & Weights & Input & Test: matched (exact) \\
 \midrule
 Symbolic template (rules given) & 41 & Labels, rules, candidates & 98.3 \\
 \textbf{Facet model} & 267k & Labels & \textbf{97.0 ± 0.3} (67.6 ± 1.0) \\
-\textbf{Facet model, end to end} & 267k + 326k & Images, through \texttt{SlotViT} & \textbf{96.8 ± 0.3} (67.3 ± 1.0) \\
+\textbf{Facet model, end to end} & 267k + 326k & Images, via \texttt{SlotViT} & \textbf{96.8 ± 0.3} (67.3 ± 1.0) \\
 Attribute GNN B (exact symmetries) & 267k & Labels & 95.8 ± 1.1 (64.5 ± 3.4) \\
 Attribute GNN A (labelled nodes) & 266k & Labels & 95.2 ± 0.6 (62.5 ± 1.7) \\
 Object GNN, 16 times larger & 4,258k & Labels & 92.3 ± 1.8 (62.2 ± 2.7) \\
@@ -28,16 +28,16 @@ ViT with rows built in, width 224 / 64 & 3,709k / 323k & Images & 92.3 (62.4) / 
 \end{tabularx}
 \end{center}
 
-Four things can be read from this table.
+The table supports four observations.
 
 \begin{enumerate}
-\item \textbf{The facet model comes close to a solver that knows the rules.} It never sees the rules or the candidates and solves 97.0\% of the puzzles. The symbolic template, which is given both, solves 98.3\%.
-\item \textbf{The scores carry over to new puzzles.} The facet model has 96.9 ± 0.4\% on the unseen puzzles that we used during development and 97.0 ± 0.3\% on the test split. No model moves by more than 0.8 points between the two, and the ranking stays the same.
-\item \textbf{Finer structure gives higher accuracy.} With about the same number of weights, a model that sees the context as one long vector reaches 73.0\%. A graph of objects reaches 90.5\%, and a graph of single attributes 95.2\%. Exact symmetries bring this to 95.8–97.0\%. An Object GNN with sixteen times as many weights still stays at 92.3\%.
-\item \textbf{The structured system is ahead of the black-box vision model.} From images, the facet model solves 96.8\% of the puzzles with 592k weights, recognizer included. The ViT solves 93.1\% with 3.75 million. The comparison is not quite fair, because the recognizer learns from labelled objects and the ViT does not. Section~\ref{sec:5.4} deals with this.
+\item \textbf{The facet model approaches a solver that is given the rules.} Without access to the rules or the candidates, it solves 97.0\% of the puzzles, compared with 98.3\% for the symbolic template, which has both.
+\item \textbf{The results generalise from the development data to the test split.} The facet model reaches 96.9 ± 0.4\% on the unseen puzzles used during development and 97.0 ± 0.3\% on the test split. No model changes by more than 0.8 percentage points, and the ranking is preserved.
+\item \textbf{Accuracy increases with the granularity of the representation.} At approximately equal size, an MLP on the concatenated context reaches 73.0\%, a graph of objects 90.5\%, and a graph of individual attributes 95.2\%. Exact symmetries raise this to 95.8–97.0\%. An Object GNN with sixteen times as many parameters remains at 92.3\%.
+\item \textbf{The structured system outperforms the black-box vision model.} End to end, the facet model solves 96.8\% of the puzzles with 592k parameters including the recognizer, compared with 93.1\% for a ViT with 3.75 million. The comparison is not fully balanced, because the recognizer is trained with object-level supervision and the ViT is not; Section~\ref{sec:5.4} addresses this difference.
 \end{enumerate}
 
-\textbf{Is our ViT a fair opponent?} It is a general model, not one designed for these puzzles, so one might suspect that we chose a weak opponent. The published record suggests otherwise. \citet{malkinski2025airaven} retrained thirteen specialised networks under equal conditions, with the same 6,000 puzzles per layout. These networks choose among the candidates and are also trained on labels for the rules. Our ViT gets no such help and still scores higher:
+\textbf{Is the ViT an adequate baseline?} It is a general-purpose architecture without any adaptation to these puzzles, which raises the question of whether the comparison is too easy. Published results suggest otherwise. \citet{malkinski2025airaven} retrained thirteen specialised architectures under a common protocol with the same 6,000 puzzles per layout. These models select among the candidates and are additionally trained on rule labels. Our ViT has neither advantage and still achieves a higher accuracy:
 
 \begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{@{}YYY@{}}
@@ -53,36 +53,36 @@ Our facet model, end to end & – & \textbf{96.8 ± 0.3} \\
 \end{tabularx}
 \end{center}
 
-\textbf{Solvers that work on attributes.} The next table lists published solvers that reason about attributes. They differ in what they are given and in which layouts they train on. Most \emph{pick} a candidate; ours \emph{generate} the panel first.
+\textbf{Solvers that operate on attributes.} The next table lists published solvers that reason over attribute values. They differ in their input, in the knowledge they are given, and in the layouts used for training. Most \emph{select} a candidate, whereas our models \emph{generate} the panel first.
 
 \begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{@{}YYllYY@{}}
 \toprule
-I-RAVEN solver & Input and given knowledge & Trained on & Answers by & Test accuracy & Source \\
+I-RAVEN solver & Input and prior knowledge & Trained on & Inference & Test accuracy & Source \\
 \midrule
-PrAE~\cite{zhang2021abstract} & Images; rules given & $2 \times 2$ grid & Picking & 71.1 ± 2.1 & \citet{camposampiero2024towards}, Table 2 \\
-Learn-VRF~\cite{hersche2024probabilistic} & True attributes & All layouts & Picking & 79.5 ± 4.3 & \citet{camposampiero2024towards}, Table 2 \\
-SCL~\cite{wu2020scattering} & Images & All layouts & Picking & 84.3 ± 1.1 & \citet{camposampiero2024towards}, Table 2 \\
-GPT-3 & Attributes as text & No training & Picking & 86.5 & \citet{camposampiero2024towards}, Table 2 \\
-Per-attribute MLP~\cite{hersche2024probabilistic} & True attributes & All layouts & Picking & 87.1 & \citet{camposampiero2024towards}, Table 2 \\
-NVSA~\cite{hersche2023neuro} & Images; rules given & All layouts & Picking & 88.1 ± 0.4 & \citet{camposampiero2024towards}, Table 2 \\
-ARLC, learned / programmed and trained & True attributes & $2 \times 2$ grid & Picking & 92.4 ± 1.5 / 92.6 ± 0.2 & \citet{camposampiero2024towards}, Table 2 \\
-Per-attribute MLP, rebuilt by us & True attributes & All layouts & Generating & 94.6 ± 0.1 & Test split, 3 seeds \\
-\textbf{Facet model} & Labels & All layouts & Generating & \textbf{97.0 ± 0.3} & Test split, 3 seeds \\
-\textbf{Facet model, end to end} & Images, through \texttt{SlotViT} & All layouts & Generating & \textbf{96.8 ± 0.3} & Test split, 3 seeds \\
+PrAE~\cite{zhang2021abstract} & Images; rules given & $2 \times 2$ grid & Selection & 71.1 ± 2.1 & \citet{camposampiero2024towards}, Table 2 \\
+Learn-VRF~\cite{hersche2024probabilistic} & Ground-truth attributes & All layouts & Selection & 79.5 ± 4.3 & \citet{camposampiero2024towards}, Table 2 \\
+SCL~\cite{wu2020scattering} & Images & All layouts & Selection & 84.3 ± 1.1 & \citet{camposampiero2024towards}, Table 2 \\
+GPT-3 & Attributes as text & No training & Selection & 86.5 & \citet{camposampiero2024towards}, Table 2 \\
+Per-attribute MLP~\cite{hersche2024probabilistic} & Ground-truth attributes & All layouts & Selection & 87.1 & \citet{camposampiero2024towards}, Table 2 \\
+NVSA~\cite{hersche2023neuro} & Images; rules given & All layouts & Selection & 88.1 ± 0.4 & \citet{camposampiero2024towards}, Table 2 \\
+ARLC, learned / programmed and trained & Ground-truth attributes & $2 \times 2$ grid & Selection & 92.4 ± 1.5 / 92.6 ± 0.2 & \citet{camposampiero2024towards}, Table 2 \\
+Per-attribute MLP, rebuilt by us & Ground-truth attributes & All layouts & Generation & 94.6 ± 0.1 & Test split, 3 seeds \\
+\textbf{Facet model} & Labels & All layouts & Generation & \textbf{97.0 ± 0.3} & Test split, 3 seeds \\
+\textbf{Facet model, end to end} & Images, via \texttt{SlotViT} & All layouts & Generation & \textbf{96.8 ± 0.3} & Test split, 3 seeds \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Two entries need a comment. ARLC trains only on the $2 \times 2$ grid and is then applied to the other six layouts, which is harder than training on all seven as we do. The other is the per-attribute MLP.
+Two entries require comment. ARLC is trained only on the $2 \times 2$ grid and then applied to the other six layouts, which is a harder setting than joint training on all seven.
 
-\citet{hersche2024probabilistic} report 87.1\% for an MLP, while ours has 73.0\%, and the reason for this gap is instructive. Our MLP reads the whole context as one vector. Theirs consists of many small MLPs, one for each attribute, and each sees only the values of its own attribute. We rebuilt this setup with a separate network for every layout, component and attribute, 39 networks with 89.5 million weights in total, and it reaches 94.6 ± 0.1\% on our test split. Merely splitting the puzzle into attributes before the networks see it thus brings more than 20 points, even without a graph (these networks are also much larger). This is the first design choice of Section~\ref{sec:3.3}, made outside the network. The facet model makes the same split inside a single network with 335 times fewer weights, and it is still 2.4 points better overall and 5.7 points better on the $3 \times 3$ grid (88.3\% against 82.6\% on unseen puzzles).
+The second is the per-attribute MLP. \citet{hersche2024probabilistic} report 87.1\% for an MLP, whereas ours reaches 73.0\%, and the reason for this gap is instructive. Our MLP receives the entire context as one vector. Theirs consists of separate MLPs, each restricted to the values of a single attribute. We rebuilt this setup with one network for every layout, component and attribute, 39 networks with 89.5 million parameters in total, and obtained 94.6 ± 0.1\% on our test split. Factoring the input by attribute thus improves accuracy by more than 20 points even without a graph, although these networks are also much larger. This corresponds to the first design choice of Section~\ref{sec:3.3}, implemented outside the network. The facet model performs the same factorisation within a single network with 335 times fewer parameters, and it is still 2.4 points more accurate overall and 5.7 points more accurate on the $3 \times 3$ grid (88.3\% against 82.6\% on unseen puzzles).
 
-For I-RAVEN-X with ten columns, the published solvers that pick a candidate from true attributes reach the following accuracies with values up to 50, 100 and 1,000. The learned version of ARLC has 95.0\%, 95.0\% and 90.6\%, the version with programmed rules 100.0\%, 100.0\% and 99.7\%, and GPT-4 82.2\%, 79.6\% and 76.6\%~\cite[Table 5]{hersche2024towards}. DeepSeek R1 has 84.0\% and 82.8\% for the two larger ranges~\cite[Table 1]{camposampiero2025iravenx}. Our own results on these puzzles follow in Sections~\ref{sec:5.7} and \ref{sec:7.9}.
+For ten-column I-RAVEN-X, published solvers that select a candidate from ground-truth attributes report the following accuracies for values up to 50, 100 and 1,000: 95.0\%, 95.0\% and 90.6\% for the learned version of ARLC, 100.0\%, 100.0\% and 99.7\% for the version with programmed rules, and 82.2\%, 79.6\% and 76.6\% for GPT-4~\cite[Table 5]{hersche2024towards}. DeepSeek R1 reaches 84.0\% and 82.8\% on the two larger ranges~\cite[Table 1]{camposampiero2025iravenx}. Our own results on these puzzles follow in Sections~\ref{sec:5.7} and \ref{sec:7.9}.
 
 \section{Which layouts are hard}\label{sec:5.2}
 
-Four of the seven layouts have a single object in each component. They are easy: every model in the table below solves more than 99\% of them, except the MLP. What separates the models are the three layouts with grids. The table shows their matched test accuracy, for the first seed of each model. (Appendix~\ref{sec:D.2} has all seven layouts.)
+Four of the seven layouts have a single object per component. They are easy: every model in the table below exceeds 99\% on each of them, except the MLP. The models are separated by the three layouts with grids, for which the table shows the matched test accuracy of the first seed. Appendix~\ref{sec:D.2} lists all seven layouts.
 
 \begin{center}\small
 \begin{tabular}{@{}llll@{}}
@@ -101,13 +101,13 @@ ViT, width 224 & 92.8 & 80.5 & 80.0 \\
 \end{tabular}
 \end{center}
 
-The $3 \times 3$ grid is the hardest for almost everyone, and the only layout in which the facet model is clearly behind the solver that knows the rules (89.1\% against 95.5\%). Section~\ref{sec:5.6} explains why.
+The $3 \times 3$ grid is the hardest layout for almost every model, and the only one on which the facet model falls clearly behind the symbolic template (89.1\% against 95.5\%). Section~\ref{sec:5.6} analyses the reason.
 
-The ViT is weak on the $3 \times 3$ grid and on the grid inside an outer figure. Part of the reason may be the size of its images. It sees each panel at $80 \times 80$ pixels, while the recognizer of the facet model sees $160 \times 160$. We trained versions of the ViT with finer patches or larger images on the grid layouts alone, and they did not solve the problem (Appendix~\ref{sec:G.3}). We did not train a ViT on the full data at the higher resolution.
+The ViT is comparatively weak on the $3 \times 3$ grid and on the grid inside an outer figure. Image resolution may contribute to this, since the ViT processes each panel at $80 \times 80$ pixels and the recognizer at $160 \times 160$. Variants of the ViT with smaller patches or higher resolution, trained on the grid layouts alone, did not close the gap (Appendix~\ref{sec:G.3}). We did not train a ViT at the higher resolution on the full dataset.
 
 \section{From labels to images}\label{sec:5.3}
 
-How much accuracy is lost when the facet model reads images instead of labels? Almost none: 97.0\% becomes 96.8\% over three seeds. For the first seed the loss is 0.16 points, all of it in the grid inside an outer figure, the only layout in which the recognizer makes a noticeable number of errors. On the other six layouts the accuracy does not change at all.
+Replacing the labels by the output of the recognizer has almost no effect: accuracy changes from 97.0\% to 96.8\% over three seeds. For the first seed the loss is 0.16 points and is confined to the grid inside an outer figure, the only layout with a noticeable recognition error. On the other six layouts, accuracy is unchanged.
 
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
@@ -120,13 +120,13 @@ At least one panel misread (611 puzzles) & 4.4\% & 92.6\% \\
 \end{tabular}
 \end{center}
 
-Even when a panel is misread, the facet model still solves 92.6\% of the puzzles. A likely reason is that it averages over the two complete rows, so one wrong value does not decide the answer.
+Even when at least one panel is misrecognised, the facet model solves 92.6\% of the puzzles. A plausible explanation is that averaging over the two complete rows limits the influence of a single incorrect value.
 
-The current model cannot be trained jointly with its recognizer. Inside the facet model, vectors are normalised to unit length ($L_2$), and the value 0 is represented by a vector of zeros. If the recognizer passed on small probabilities instead of exact zeros, this normalisation would turn them into large signals. Joint training would first need a different treatment of the value 0.
+The current model does not support joint training with the recognizer. Its layers apply $L_2$ normalisation, and the value 0 is encoded as a zero vector. If the recognizer passed on small probabilities instead of exact zeros, normalisation would amplify them to unit length. Joint training would therefore require a different encoding of the value 0.
 
 \section{How much data each model needs}\label{sec:5.4}
 
-We now come to the main question of the chapter: how much data does each model need? We trained the models from scratch on the first 300, 1,000 or 3,000 puzzles of each layout and scored them on the 7,000 unseen puzzles. The PyTorch models get more epochs when there are fewer puzzles, so that every model makes the same number of updates and none is behind because it was trained for too short a time. The facet model gets fewer updates on small data, which if anything puts it at a disadvantage. For the end-to-end results, the recognizer is trained on the same reduced set of puzzles as the solver.
+The central question of this chapter is how much training data each model requires. We trained all models from scratch on the first 300, 1,000 or 3,000 puzzles per layout and evaluated them on the 7,000 unseen puzzles. For the PyTorch models, the number of epochs is scaled inversely with the size of the training set, so that all runs perform the same number of gradient updates. The facet model performs fewer updates on small training sets, which, if anything, is to its disadvantage. In the end-to-end setting, the recognizer is trained on the same reduced set of puzzles.
 
 \begin{center}\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
@@ -145,12 +145,12 @@ Training puzzles per layout & Facet (labels) & Facet (end to end) & GNN B & GNN 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth]{figures/iraven_learning_curve}
-\caption[{Accuracy and the amount of training data on I-RAVEN}]{Accuracy and the amount of training data on I-RAVEN. Left: matched accuracy on the 7,000 unseen puzzles for growing training sets (error bars show one standard deviation over three seeds). With 300 puzzles per layout, the facet model reaches 90.1\% from images, the ViT 15.6\%, and a Transformer behind the same recognizer 18.9\%, so object labels alone do not explain the difference (arrow). Right: accuracy on the test split against the number of weights, on a logarithmic scale.}\label{fig:iraven_learning_curve}
+\caption[{Accuracy and the amount of training data on I-RAVEN}]{Accuracy and the amount of training data on I-RAVEN. Left: matched accuracy on the 7,000 unseen puzzles for growing training sets (error bars show one standard deviation over three seeds). With 300 puzzles per layout, the facet model reaches 90.1\% from images, the ViT 15.6\%, and a Transformer behind the same recognizer 18.9\%, so object-level supervision alone does not explain the difference (arrow). Right: accuracy on the test split against the number of weights, on a logarithmic scale.}\label{fig:iraven_learning_curve}
 \end{figure}
 
-With 300 puzzles per layout, the facet model solves 90.1\% of the unseen puzzles from images, while the ViT, at 15.6\%, is close to guessing. To pass the facet model's level, the ViT needs all 6,000 puzzles, twenty times as many. The recognizer is not the bottleneck. Even when it is trained on only 300 puzzles per layout, it reads all sixteen panels correctly in 90\% of the puzzles, and at no size does the facet model lose more than 0.3 points through its errors.
+With 300 puzzles per layout, the facet model solves 90.1\% of the unseen puzzles end to end, whereas the ViT, at 15.6\%, remains close to chance. To exceed this level, the ViT requires all 6,000 puzzles per layout, twenty times as many. Recognition is not the bottleneck. Trained on only 300 puzzles per layout, the recognizer reads all sixteen panels correctly in 90\% of the puzzles, and its errors never cost the facet model more than 0.3 points.
 
-\textbf{Do the object labels explain the advantage?} The recognizer learns from labelled objects in every panel, and the ViT only from the description of the missing panel. To see how much this matters, we give the same labels to a model without relational structure: a Transformer that reads the output of the same recognizer. We tried two sizes, and we also let the smaller one adjust the recognizer during training (``fine-tuned''). These runs have one seed, so we compare them with the first seed of the facet model.
+\textbf{Does object-level supervision explain the advantage?} The recognizer is trained on annotated objects in every panel, the ViT only on the representation of the missing panel. To measure the effect of this difference, we provide the same supervision to a model without relational structure: a Transformer on top of the same recognizer. We trained it in two sizes with a frozen recognizer, and the smaller one also with a fine-tuned recognizer. These runs have a single seed, so we compare them with the first seed of the facet model.
 
 \begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{@{}YYYYY@{}}
@@ -165,23 +165,40 @@ Training puzzles per layout & Facet, end to end & Transformer 64, recognizer fix
 \end{tabularx}
 \end{center}
 
-With 300 puzzles the Transformer memorises its training examples and reaches 17.6–20.4\% on new ones. The labels therefore explain only 2 to 5 of the 74 points between the ViT and the facet model, and \textbf{the other 69 to 72 points come from the relational model as a whole}. With more data the labels do help the Transformer, but it reaches 90\% only with 3,000 to 6,000 puzzles per layout, ten or more times as many as the facet model needs.
+With 300 puzzles, the Transformer overfits and reaches 17.6–20.4\% on unseen puzzles. Object-level supervision therefore accounts for only 2 to 5 of the 74 points between the ViT and the facet model, and \textbf{the remaining 69 to 72 points are due to the relational model as a whole}. The Transformer does benefit from the supervision when more data are available, but it reaches 90\% only with 3,000 to 6,000 puzzles per layout, at least ten times as many as the facet model.
 
-\textbf{Which property of the relational model matters?} The Transformer differs from the facet model in several ways at once: it has no graph, no separate nodes for attributes, and no built-in symmetry. The other models in the first table help to separate these. With 300 puzzles, the step from a graph of objects (28.8\%) to a graph of single attributes (GNN A, 85.5\%) brings \textbf{56.7 points}. Since the Object GNN is a relational graph too and reads the same labels, a graph by itself is clearly not enough, and the large step comes from splitting the objects into their attributes. Whether the split alone would do is a question we cannot answer. The per-attribute MLP of Section~\ref{sec:5.1} has the split but no graph, and it reaches 94.6\% with all the data, but we did not train it on 300 puzzles.
+\textbf{Which property of the relational model is responsible?} The Transformer differs from the facet model in several respects: it has no graph, no separate nodes for attributes, and no built-in symmetry. The label-based baselines separate these factors. At 300 puzzles, the transition from a graph of objects (28.8\%) to a graph of attributes (GNN A, 85.5\%) contributes \textbf{56.7 points}. The Object GNN is also a relational graph and receives the same labels, so a graph alone is not sufficient, and the decisive step is the factorisation of objects into attributes.
 
-\textbf{And symmetry, the subject of this thesis?} On this benchmark, exact symmetry adds little once the weights are shared. GNN B, whose symmetries are exact, is ahead of GNN A by 1.3 points with 300 puzzles and by 0.6 points on the test split (95.8 ± 1.1\% against 95.2 ± 0.6\%), and both differences are within the variation between seeds. This is less discouraging than it sounds. I-RAVEN shows its symmetries so openly in the training data that a model can pick them up by itself. Chapter~\ref{ch:6} looks at the situations where it cannot: rules on attributes where they never occurred in training, and puzzles that the generator never makes.
+Is the factorisation sufficient on its own? The per-attribute MLP of Section~\ref{sec:5.1} answers this question, since it factors the input by attribute but has no graph. We trained it on the same reduced training sets, with three seeds each:
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Training puzzles per layout & MLP & Per-attribute MLP & GNN A \\
+\midrule
+300 & 25.5 ± 0.6 & \textbf{56.2 ± 0.3} & 85.5 ± 1.2 \\
+1,000 & 47.9 ± 0.2 & \textbf{79.1 ± 0.3} & 93.8 ± 0.4 \\
+3,000 & 65.4 ± 1.1 & \textbf{90.7 ± 0.2} & 95.8 ± 0.4 \\
+6,000 & 72.4 ± 1.0 & \textbf{94.7 ± 0.1} & 95.1 ± 0.6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The answer is no. With 300 puzzles, the per-attribute MLP reaches 56.2 ± 0.3\%, 31 points more than the MLP without factorisation, but still 29 points less than GNN A. The difference narrows to 5 points with 3,000 puzzles and to less than one point on the full training set. Factorisation thus explains roughly half of the low-data advantage of the attribute-level GNN over the plain MLP. The other half cannot be attributed to the graph alone, because the per-attribute MLP also differs in a second respect: it uses separate networks for every layout, component and attribute, whereas the GNN shares its weights across all of them.
+
+\textbf{The role of symmetry.} On this benchmark, exact symmetry adds little once the weights are shared. GNN B, whose symmetries are exact, exceeds GNN A by 1.3 points with 300 puzzles and by 0.6 points on the test split (95.8 ± 1.1\% against 95.2 ± 0.6\%), and both differences are within the variation between seeds. This does not mean that the symmetries are unimportant. I-RAVEN exhibits them so clearly in the training data that a model with shared weights can learn them. Chapter~\ref{ch:6} examines situations in which this is not possible: combinations of rule and attribute that never occur in training, and puzzles that the generator never produces.
 
 \section{Does the framework matter?}\label{sec:5.5}
 
-Attribute GNN B makes the same three design choices as the facet model: it has one node for each object and attribute, it leaves rows, components and attributes unnamed, and it is told where a panel stands in its row. It is not a copy, though. Its messages go between all nodes, it uses the standard parts of modern GNNs, and it is written in PyTorch and not in PyNeuraLogic.
+Attribute GNN B implements the three design choices of the facet model: one node per object and attribute, no absolute identifiers for rows, components and attributes, and the role of each panel within its row as a feature. It is not a reimplementation, however. It uses all-to-all message passing and standard components of modern GNNs, and it is written in PyTorch.
 
-The two models behave alike. On the test split GNN B reaches 95.8 ± 1.1\% and the facet model 97.0 ± 0.3\%, and with 1,000 and 3,000 training puzzles they are at most 0.3 points apart. What remains of the difference on the full data, where the ranges of the seeds overlap, comes almost entirely from the grids.
+The two models perform similarly. On the test split, GNN B reaches 95.8 ± 1.1\% and the facet model 97.0 ± 0.3\%, and with 1,000 and 3,000 training puzzles they differ by at most 0.3 points. The remaining difference on the full training set, where the ranges of the seeds overlap, is almost entirely due to the grid layouts.
 
-We take this as an important result, because it means that what helps is the design, and that the design can be moved from one framework to another. The advantage of a template lies elsewhere. In GNN B we had to invent suitable relative features for each symmetry and to test each one separately, whereas in the template all symmetries follow from the names that the rules leave out. The experiments of Chapter~\ref{ch:6} are changes of a few rules, and the addition facts of Chapter~\ref{ch:7} are simply more facts.
+We regard this as an important result: the inductive bias is a property of the design and transfers between frameworks. The advantage of a template lies elsewhere. For GNN B, we had to devise suitable relative features for each symmetry and to test each of them separately, whereas in the template all symmetries follow from the constants that the rules leave unnamed. The ablations of Chapter~\ref{ch:6} amount to changes of a few rules, and the addition facts of Chapter~\ref{ch:7} are simply additional facts.
 
 \section{What still goes wrong}\label{sec:5.6}
 
-Where does the facet model still fail? Not on the rules themselves. It solves 97.3\% of the puzzles with an Arithmetic rule and 97.3\% of those without. The next table shows how often single attributes are generated exactly, sorted by their rule, and all four rules are at a similar level. (Constant looks weak only because it can come with random values inside a grid, which cannot be predicted; see Section~\ref{sec:4.1}.)
+The remaining errors of the facet model are not caused by the attribute rules. It solves 97.3\% of the puzzles with an Arithmetic rule and 97.3\% of those without. The following table lists the exact accuracy on individual attributes by rule, which is similar for all four rules. (The lower value for Constant reflects the random values that it permits within a grid; see Section~\ref{sec:4.1}.)
 
 \begin{center}\small
 \begin{tabular}{@{}lllll@{}}
@@ -194,25 +211,25 @@ ViT, width 224 & 82.4\% & 89.7\% & 86.6\% & 86.3\% \\
 \end{tabular}
 \end{center}
 
-The errors come from the grids. When the number of objects changes along a row, the model gets the number right in only 44–49\% of the cases, and the occupied positions in 51–71\%. This is usually enough to find the right candidate, because the candidates rarely differ from each other in just these respects, but it explains the gap on the $3 \times 3$ grid. The reason lies in the design. The rules on positions are operations on sets: the union of two sets of places, their difference, or a shift by one or two places. The facet model stores the positions as 22 separate bits and has no built-in structure for such operations.
+The errors are concentrated in the grids. When the number of objects varies along a row, the model predicts the number exactly in only 44–49\% of the cases and the occupied positions in 51–71\%. This is usually sufficient to identify the correct candidate, since candidates rarely differ in these respects alone, but it accounts for the gap on the $3 \times 3$ grid. The cause is architectural. Position rules are set operations, namely the union or difference of two sets of positions or a cyclic shift by one or two positions, whereas the facet model encodes the positions as 22 independent bits and has no built-in structure for such operations.
 
 \section{Longer rows and larger numbers}\label{sec:5.7}
 
-I-RAVEN-X asks a different question: does the model still work when the rows are longer and the numbers larger?
+I-RAVEN-X tests whether the approach scales to longer rows and larger attribute domains.
 
-\textbf{Rows of three} with values from 0 to 10 are easy. The facet model matches 99.2\% (97.0\% exact) on unseen puzzles and 99.6\% (97.7\% exact) on the test split. It generates 95.0\% of the Arithmetic answers exactly.
+\textbf{Rows of three} with values from 0 to 10 pose little difficulty. The facet model reaches 99.2\% (97.0\% exact) on unseen puzzles and 99.6\% (97.7\% exact) on the test split, and it predicts 95.0\% of the Arithmetic answers exactly.
 
-\textbf{Rows of ten} with values from 0 to 50 are harder, and the two scores tell different stories. The facet model still matches 87.4 ± 1.8\%, but it generates only 18.4 ± 3.0\% of the panels exactly. The main reason is Arithmetic, a sum of nine numbers, where it is exact in 20.7 ± 2.2\% of the cases. Treating the middle columns alike (\emph{column roles}, Section~\ref{sec:6.6}) raises the matched accuracy to 94.2 ± 0.2\% and exact Arithmetic to 39.6 ± 1.3\% (36.0 ± 2.1\% on the test split), with a fifth of the weights.
+\textbf{Rows of ten} with values from 0 to 50 are harder, and here the two metrics diverge. The facet model still reaches 87.4 ± 1.8\% matched accuracy but only 18.4 ± 3.0\% exact accuracy. The main cause is Arithmetic, a sum of nine operands, on which it is exact in 20.7 ± 2.2\% of the cases. Making the model invariant to permutations of the middle columns (\emph{column roles}, Section~\ref{sec:6.6}) raises matched accuracy to 94.2 ± 0.2\% and exact accuracy on Arithmetic to 39.6 ± 1.3\% (36.0 ± 2.1\% on the test split), with a fifth of the parameters.
 
-Attribute GNN B does better still when it is trained without regularisation and for seven times as many epochs. It matches 97.9\% and 98.2\% with two seeds (45.5\% and 56.5\% exact). We do not rank the frameworks on these puzzles, because the training times differ and the regularisation of the PyTorch models was tuned on I-RAVEN. But no model without built-in addition generates Arithmetic reliably here. The best is this GNN B, with 45.1\% and 54.0\%. The matched accuracy hides this weakness, since a wrong sum often still lies nearest to the right candidate.
+Attribute GNN B performs better still when it is trained without regularisation and for seven times as many epochs as the facet model. It reaches 97.9\% and 98.2\% with two seeds (45.5\% and 56.5\% exact). We do not rank the frameworks on these puzzles, because the training schedules differ and the regularisation of the PyTorch models was tuned on I-RAVEN. No model without built-in addition, however, solves Arithmetic reliably. The best result is that of the same GNN B, with 45.1\% and 54.0\% exact accuracy. Matched accuracy conceals this weakness, since an incorrect sum is often still closest to the correct candidate.
 
-\textbf{The sum of nine numbers can be learned.} When \emph{every} attribute of every puzzle follows Arithmetic, the same network with the same settings generates \textbf{98.0\%} of the answers exactly after only 1,000 puzzles (Appendix~\ref{sec:E.2}). These puzzles contain 3,000 Arithmetic rows to complete, about as many as the 2,978 in the normal training set. The two situations differ in two ways. The network does not have to find out which rule applies, and it sees each puzzle 1,750 times instead of at most 425. We did not separate the two effects. But the result shows that ten-column addition can be learned from examples, without addition facts and without a built-in symmetry of the values. The lack of these cannot be the whole reason why Arithmetic is hard on the normal puzzles.
+\textbf{The sum of nine operands is learnable.} When \emph{every} attribute of every puzzle follows Arithmetic, the same network with the same training recipe reaches \textbf{98.0\%} exact accuracy after training on only 1,000 puzzles (Appendix~\ref{sec:E.2}). These puzzles contain 3,000 Arithmetic question rows, about as many as the 2,978 in the standard training set. The two settings differ in two respects: the network does not have to infer which rule applies, and it processes each puzzle 1,750 times instead of at most 425. We did not separate these effects. The result nevertheless shows that ten-column addition can be learned from examples, without addition facts and without a symmetry of the values. Their absence cannot be the only reason why Arithmetic is difficult in the standard setting.
 
-\textbf{With addition facts the difficulty disappears.} In Section~\ref{sec:7.9} we leave the values unnamed in the facet model and give it addition facts. It then solves 99.98 ± 0.03\% of the test puzzles and generates all four rules exactly. The same models, trained on values up to 50, solve 100.0\% with values up to 100 and 99.97 ± 0.06\% with values up to 1,000. Without the addition facts, the other three rules remain at 100\% and Arithmetic falls to 10.3\%. Section~\ref{sec:7.6} discusses what such a result does and does not show.
+\textbf{Addition facts remove the difficulty.} In Section~\ref{sec:7.9} we represent the values as unnamed constants in the facet model and supply addition facts. The resulting model solves 99.98 ± 0.03\% of the test puzzles and predicts all four rules exactly. Trained on values up to 50, it also solves 100.0\% of the puzzles with values up to 100 and 99.97 ± 0.06\% with values up to 1,000. Without addition facts, the other three rules remain at 100\% and Arithmetic falls to 10.3\%. Section~\ref{sec:7.6} discusses how such results should be interpreted.
 
 \section{What it costs to run}\label{sec:5.8}
 
-PyNeuraLogic builds a separate network for every training puzzle, keeps all of them in memory, and trains on the CPU with a batch size of one. This is expensive:
+PyNeuraLogic grounds a separate computation graph for every training puzzle, keeps all graphs in memory, and trains on the CPU with a batch size of one. The resulting cost is considerable:
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}Yll@{}}
@@ -227,4 +244,4 @@ Facet model with unnamed values and \texttt{plus} ($3 \times 10$, values \texttt
 \end{tabularx}
 \end{center}
 
-One epoch on the full I-RAVEN training set takes about 14 minutes. The PyTorch baselines of the same size need a few gigabytes on one GPU. Using a trained facet model is cheap: scoring all 14,000 test puzzles, from labels and from images, took 15 minutes and 16 GB.
+One epoch on the full I-RAVEN training set takes about 14 minutes. PyTorch baselines of the same size require a few gigabytes on a single GPU. Inference is inexpensive: evaluating all 14,000 test puzzles, both from labels and end to end, took 15 minutes and 16 GB.

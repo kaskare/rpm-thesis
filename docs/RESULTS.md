@@ -1474,6 +1474,33 @@ the sample sd):
 
 ---
 
+## 18. Control runs of 2026-12-22 (thesis 8.6), predictions in docs/NOTES_2026-12-22.md
+
+**Per-attribute MLP with little data** (`learnvrf_mlp.py`, one MLP per layout, component and attribute; first N puzzles per layout,
+50 × 6000 / N epochs; unseen puzzles, matched; the test split not used; jobs 12259540–42):
+
+| puzzles per layout | seeds 0 / 1 / 2 | mean ± sd | for comparison: MLP, GNN A |
+|---|---|---|---|
+| 300 | 55.81 / 56.31 / 56.37 | **56.2 ± 0.3** | 25.5, 85.5 |
+| 1000 | 79.36 / 78.76 / 79.10 | **79.1 ± 0.3** | 47.9, 93.8 |
+| 3000 | 90.79 / 90.44 / 90.80 | **90.7 ± 0.2** | 65.4, 95.8 |
+| 6000 (12145072) | 94.64 / 94.69 / 94.83 | 94.7 ± 0.1 | 72.4, 95.1 |
+
+**Attribute GNN A on 3×10 without regularisation** (the recipe GNN B had: no dropout, no decay, constant rate, 40,000 steps; jobs
+12259543–44; epoch 176 picked at both seeds; 1,595,743 weights; unseen, matched (exact)):
+
+| seed | as generated | rows 1 ↔ 2 | columns 2 ↔ 3 | size ↔ colour | Distribute exact, as generated / rows exchanged | Arithmetic exact |
+|---|---|---|---|---|---|---|
+| 0 | 96.9 (49.6) | **58.2** (22.1) | 73.1 (24.6) | 97.2 (49.5) | 63.0 / **1.4** | 44.1 |
+| 1 | 98.2 (46.8) | **56.1** (21.4) | 69.8 (20.1) | 97.6 (48.5) | 69.6 / **0.8** | 36.8 |
+
+GNN B with the same recipe: 97.9 (45.5) and 98.2 (56.5), unchanged under the row exchange. So the 9.2-point lead of GNN A over GNN B
+(95.0 against 85.8, seed 0, regularised) came from the training settings, and the shortcut is there with and without them.
+
+**The facet model with attribute labels on the held-out pair:** *running* (jobs 12259546–51).
+
+---
+
 ## 17. Adversarial audit diagnostics (2026-12-13)
 
 Three fast zero-training diagnostics run on saved checkpoints and data to resolve open questions from the adversarial thesis review:

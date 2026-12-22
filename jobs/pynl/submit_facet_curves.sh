@@ -20,6 +20,10 @@
 # (facet_all_w32-64-128_hidden, 80 epochs) and needs SEED. The seed runs of 2026-11-30 (plan §4d, item 3):
 #   for S in 1 2; do sbatch --mem=360G -J n6000_s$S --export=ALL,RUN=n6000,SEED=$S jobs/pynl/submit_facet_curves.sh; done
 #   (and n300, n1000, n3000, holdPS with the memory above)
+# LABEL=1 adds one-hot attribute labels (--label-attributes): the weights stay shared, the exact attribute symmetry goes;
+# the run directory gets _lab. With the held-out pair, and with the pair in training as the reference (2026-12-22):
+#   for S in 0 1 2; do sbatch --mem=340G -J holdPS_lab_s$S --export=ALL,RUN=holdPS,LABEL=1,SEED=$S jobs/pynl/submit_facet_curves.sh
+#                      sbatch --mem=250G -J n3000_lab_s$S --export=ALL,RUN=n3000,LABEL=1,SEED=$S jobs/pynl/submit_facet_curves.sh; done
 
 export JAVA_HOME=/mnt/appl/software/Java/21.0.8
 export PATH="${JAVA_HOME}/bin:${PATH}"
@@ -43,8 +47,9 @@ case "${RUN}" in
   *) echo "set RUN to n300, n1000, n3000, n6000, noUD or holdPS"; exit 1 ;;
 esac
 if [ "${RUN}" = n6000 ]; then SAVE=experiments/facet_all_w32-64-128_hidden; else SAVE=experiments/facet_cmp_${RUN}; fi
-SAVE=${SAVE}${SEED:+_s${SEED}}
+SAVE=${SAVE}${LABEL:+_lab}${SEED:+_s${SEED}}
+[ -z "${LABEL}" ] || ARGS="${ARGS} --label-attributes"
 
-echo "node $(hostname), run ${RUN}, seed ${SEED:-none}, saving to ${SAVE}"
+echo "node $(hostname), run ${RUN}${LABEL:+ with attribute labels}, seed ${SEED:-none}, saving to ${SAVE}"
 python3 -u core/pynl/bench_hub_grounding.py ${COMMON} ${ARGS} --jvm-gb ${JVM} ${SEED:+--seed ${SEED}} --save-dir ${SAVE}
 python3 -u core/pynl/facet_rule_eval.py ${SAVE} ${EVAL} --jvm-gb ${JVM} 2>&1 | grep -v "^WARNING\|SLF4J"

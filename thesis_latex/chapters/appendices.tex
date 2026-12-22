@@ -860,7 +860,7 @@ The gates of the copy links start almost closed (bias $-6$).
 
 \textbf{Test pass (Section~\ref{sec:5.1}).} Before the test, every saved model was scored again on the unseen validation puzzles and reproduced its recorded accuracy exactly. Without regularisation, the Object GNN reaches 87.8 ± 1.1\% and the MLP 60.8 ± 0.1\% on the test split (two seeds). The first seed of the facet model, used for the breakdowns, has 97.19\% (68.35\%) from labels and 97.03\% (68.09\%) from images.
 
-\textbf{Rebuilt per-attribute MLP (Section~\ref{sec:5.1}).} Each of the 39 networks has three hidden layers of width 1,024. It reads the distribution of the values of its attribute in each context panel and predicts the distribution for the missing panel. The candidate with the lowest cross-entropy is chosen. The script is \texttt{core/\allowbreak{}baselines/\allowbreak{}learnvrf\_\allowbreak{}mlp.py}.
+\textbf{Rebuilt per-attribute MLP (Section~\ref{sec:5.1}).} Each of the 39 networks has three hidden layers of width 1,024. It reads the distribution of the values of its attribute in each context panel and predicts the distribution for the missing panel. The candidate with the lowest cross-entropy is chosen. The script is \texttt{core/\allowbreak{}baselines/\allowbreak{}learnvrf\_\allowbreak{}mlp.py}. On reduced training sets (Section~\ref{sec:5.4}) the number of epochs is $50 \times 6{,}000 / N$, which keeps the number of updates constant, and the test split is not used. The three seeds reach 55.8, 56.3 and 56.4\% of the unseen puzzles with 300 puzzles per layout, 79.4, 78.8 and 79.1\% with 1,000, and 90.8, 90.4 and 90.8\% with 3,000.
 
 \textbf{ViT on the grid layouts (Section~\ref{sec:5.2}).} We trained the ViT on the three grid layouts alone, with patches of $8 \times 8$ pixels and with images of $160 \times 160$ pixels. No layout improved by more than 8 points. The training loss went almost to zero while the accuracy on the selection puzzles stayed at 35–42\%. The ViT learns the grids only when it is trained on the simpler layouts at the same time.
 
@@ -880,7 +880,7 @@ The gates of the copy links start almost closed (bias $-6$).
 
 \textbf{The unseen combination (Section~\ref{sec:6.4}).} Compared with training on all 6,000 puzzles per layout, the facet model loses 2.1 points of exact size and GNN B 1.6.
 
-\textbf{Copy links (Section~\ref{sec:6.5}).} On the test split the model with one gate per panel reaches 96.7 ± 0.5\% and the one with gates by content 93.7 ± 1.9\%. When the links copy the values of an unrelated puzzle, they improve the model by 1.9 points, against 12.4 points for genuine links (one seed). For GNN A, exact Distribute falls from 59.9\% to 1.0\% when rows 1 and 2 are exchanged.
+\textbf{Copy links (Section~\ref{sec:6.5}).} On the test split the model with one gate per panel reaches 96.7 ± 0.5\% and the one with gates by content 93.7 ± 1.9\%. When the links copy the values of an unrelated puzzle, they improve the model by 1.9 points, against 12.4 points for genuine links (one seed). For GNN A, exact Distribute falls from 59.9\% to 1.0\% when rows 1 and 2 are exchanged. Trained without regularisation, with the settings of GNN B in Appendix~\ref{sec:E.2}, GNN A reaches 96.9\% (49.6\%) and 98.2\% (46.8\%) with two seeds, and 58.2\% (22.1\%) and 56.1\% (21.4\%) with rows 1 and 2 exchanged. Its exact accuracy on Arithmetic is 44.1\% and 36.8\%.
 
 \textbf{Column roles (Section~\ref{sec:6.6}).} On the test split the model with column roles matches 94.3 ± 0.5\% and the one with named columns 87.1 ± 2.0\%.
 
