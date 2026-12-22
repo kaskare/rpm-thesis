@@ -12,7 +12,7 @@ The facts of a sample are of two kinds. *Puzzle facts* describe the puzzle at ha
 
 Grounding the template on the facts gives a computation graph. Every derived statement $a$, such as "the state of row `r1` for the attribute size", has a value in it, a vector of numbers. We write this value as $\mathrm{val}_F(a)$.
 
-The central notion is a *renaming*. A renaming $\sigma$ replaces every constant by another one, so that no two constants receive the same new name. Applied to the facts, it changes the names and leaves all numbers as they are. Many transformations of a puzzle are renamings. To exchange the two complete rows, we exchange the names `r1` and `r2` together with the names of their panels. To mirror a puzzle with a left and a right figure, we exchange the names of its two components, `k0` and `k1`. To exchange size and colour, we exchange the names of these attributes.
+The central notion is a *renaming*. A renaming $\sigma$ is a bijection on the set of constants. Applied to the facts, it changes the names and leaves all numbers as they are. Many transformations of a puzzle are renamings. To exchange the two complete rows, we exchange the names `r1` and `r2` together with the names of their panels. To mirror a puzzle with a left and a right figure, we exchange the names of its two components, `k0` and `k1`. To exchange size and colour, we exchange the names of these attributes.
 
 Not every transformation is a renaming. If the position of an object is stored as numbers in a vector, moving the object changes numbers and not names. The same is true if we give each component a fixed label, such as the vector $[1, 0]$ for `k0` and $[0, 1]$ for `k1`. Exchanging the two names would then have to exchange the labels as well, but the labels are part of the facts and stay where they are. Section 3.4 uses this to break a symmetry on purpose.
 
@@ -49,7 +49,7 @@ The three choices of Section 1.2 can now be stated precisely.
 2. **What the template leaves unnamed (symmetry).** Constants that appear only through variables can be exchanged freely. Chapter 6 tests this choice.
 3. **Which background facts the template is given (knowledge).** Facts connect the unnamed constants with each other. They supply knowledge that would otherwise have to be learned, and they also restrict the symmetry. Chapter 7 tests this choice.
 
-Why do facts restrict the symmetry? A renaming is a symmetry only if it turns the background facts into the same set of facts. If nothing is said about a group of constants, every exchange among them qualifies. Each new fact can only reduce the number of exchanges that qualify. The symmetries that the theorem guarantees are therefore the renamings that keep all background facts true and leave the named constants alone. Five kinds of background facts matter in this thesis:
+Why do facts restrict the symmetry? A renaming is a symmetry only if it turns the background facts into the same set of facts. If nothing is said about a group of constants, every exchange among them qualifies. Each new fact can only reduce the number of exchanges that qualify. The symmetries that the theorem guarantees are therefore the renamings that keep all background facts true and leave the named constants alone. In algebraic terms, they are the automorphisms of the background facts that fix the named constants. Five kinds of background facts matter in this thesis:
 
 - **Complete rows, `full(Rw)`.** Both complete rows carry the same mark, and the question row is named. The two complete rows can be exchanged, and the question row remains special.
 - **Columns, `col(P, c)`.** If every column has its own name, no two columns can be exchanged. This is needed for Progression, where the direction matters. In rows of ten we can instead give a panel only a *role*: first, middle, or last. The eight middle columns then have identical facts and can be exchanged freely, which suits a sum.
@@ -100,7 +100,7 @@ We did not rely on theory alone for this classification. We applied each transfo
 | Exchange columns 1 and 2 | 100 / **0** / 51 / 100 | 100 / **0** / 55 / 100 | 100 / **0** / 50 / **0** |
 | Exchange middle columns 2 and 3 | – | – | 100 / **0** / 100 / **0** |
 | Reflect the values ($v \mapsto v_{\max} - v$) | 100 / 100 / **0** / 100 | 100 / 100 / **0** / 100 | 100 / 100 / **0** / 100 |
-| Turn rows into columns | 58 / 3 / 1 / 100 | – | – |
+| Transpose the context | 58 / 3 / 1 / 100 | – | – |
 
 With these counts, every symmetry that we build in, remove or distort in the later chapters can be placed in one of the three cases:
 

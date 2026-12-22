@@ -90,7 +90,7 @@ How much accuracy is lost when the facet model reads images instead of labels? V
 
 Even when a panel is misread, the facet model still solves 92.6% of the puzzles. A likely reason is that it averages over the two complete rows, so one wrong value does not decide the answer.
 
-The current model cannot be trained jointly with its recognizer. Inside the facet model, vectors are scaled to length one, and the value 0 is represented by a vector of zeros. If the recognizer passed on small probabilities instead of exact zeros, this scaling would turn them into large signals. Joint training would first need a different treatment of the value 0.
+The current model cannot be trained jointly with its recognizer. Inside the facet model, vectors are normalised to unit length ($L_2$), and the value 0 is represented by a vector of zeros. If the recognizer passed on small probabilities instead of exact zeros, this normalisation would turn them into large signals. Joint training would first need a different treatment of the value 0.
 
 ## 5.4 Sample efficiency and supervision control
 
@@ -116,7 +116,7 @@ With 300 puzzles per layout, the facet model solves 90.1% of the unseen puzzles 
 | 3,000 | 95.8 (65.7) | 87.6 (56.0) | 88.8 (60.6) | 90.0 (59.8) |
 | 6,000 | 97.1 (68.8) | 91.4 (59.1) | 95.1 (69.9) | – |
 
-With 300 puzzles the Transformer learns its training examples by heart and reaches 17.6–20.4% on new ones. The labels therefore explain only 2 to 5 of the 74 points between the ViT and the facet model. **The other 69 to 72 points come from the relational model as a whole.** The labels do help the Transformer when there is more data. It reaches 90% with 3,000 to 6,000 puzzles per layout, ten or more times as many as the facet model needs.
+With 300 puzzles the Transformer memorises its training examples and reaches 17.6–20.4% on new ones. The labels therefore explain only 2 to 5 of the 74 points between the ViT and the facet model. **The other 69 to 72 points come from the relational model as a whole.** The labels do help the Transformer when there is more data. It reaches 90% with 3,000 to 6,000 puzzles per layout, ten or more times as many as the facet model needs.
 
 **Which property of the relational model matters?** The Transformer differs from the facet model in several ways at once. It has no graph, no separate nodes for attributes, and no built-in symmetry. The other models in the first table help to separate these. With 300 puzzles, the step from a graph of objects (28.8%) to a graph of single attributes (GNN A, 85.5%) brings **56.7 points**. The Object GNN is a relational graph too, and it reads the same labels. A graph by itself is therefore not enough, and the large step comes from splitting the objects into their attributes. One comparison is missing here. The per-attribute MLP of Section 5.1 has the split but no graph. It reaches 94.6% with all the data, but we did not train it on 300 puzzles. We can therefore not say how much of the gain at 300 puzzles needs a graph at all.
 
@@ -157,7 +157,7 @@ Attribute GNN B does better still when it is trained without regularisation and 
 
 ## 5.8 Computational cost
 
-PyNeuraLogic builds a separate network for every training puzzle, keeps all of them in memory, and updates the weights after each puzzle on an ordinary processor. This is expensive:
+PyNeuraLogic builds a separate network for every training puzzle, keeps all of them in memory, and trains on the CPU with a batch size of one. This is expensive:
 
 | Training run | Memory | Time |
 |---|---|---|
@@ -166,4 +166,4 @@ PyNeuraLogic builds a separate network for every training puzzle, keeps all of t
 | Value-axis model with learned `plus` ($3 \times 10$, values `0–50`) | 104–161 GB | 3–7 h |
 | Facet model with unnamed values and `plus` ($3 \times 10$, values `0–50`) | 225 GB | 26–30 h |
 
-One epoch on the full I-RAVEN training set takes about 14 minutes. The PyTorch baselines of the same size need a few gigabytes on one graphics card. Using a trained facet model is cheap: scoring all 14,000 test puzzles, from labels and from images, took 15 minutes and 16 GB.
+One epoch on the full I-RAVEN training set takes about 14 minutes. The PyTorch baselines of the same size need a few gigabytes on one GPU. Using a trained facet model is cheap: scoring all 14,000 test puzzles, from labels and from images, took 15 minutes and 16 GB.
