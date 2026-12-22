@@ -58,7 +58,7 @@ CITES = {
     ("Wang et al.", "2022"): "wang2022approximately", ("Wang et al.", "2023a"): "wang2023general",
     ("Wang et al.", "2023b"): "wang2023surprising", ("Wolpert", "1996"): "wolpert1996lack",
     ("Wu et al.", "2020"): "wu2020scattering", ("Xu et al.", "2020"): "xu2020what", ("Xu et al.", "2021"): "xu2021how",
-    ("Zaheer et al.", "2017"): "zaheer2017deep", ("Zhang et al.", "2019a"): "zhang2019raven",
+    ("Yun et al.", "2020"): "yun2020transformers", ("Zaheer et al.", "2017"): "zaheer2017deep", ("Zhang et al.", "2019a"): "zhang2019raven",
     ("Zhang et al.", "2019b"): "zhang2019learning", ("Zhang et al.", "2021"): "zhang2021abstract",
     ("Zhang et al.", "2022"): "zhang2022learning", ("Zhou et al.", "2020"): "zhou2020graph",
     ("Zhuo and Kankanhalli", "2020"): "zhuo2020solving", ("Šourek et al.", "2018"): "sourek2018lifted",

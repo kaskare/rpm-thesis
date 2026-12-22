@@ -353,7 +353,8 @@ abstract or with the project's reading list, not with the paper's text.
 | `battaglia2018relational` | Ch1, Ch2 | checked | details: arXiv 1806.01261. Claim not re-read |
 | `bietti2021sample` | Ch1, Ch2, Ch3 | checked | details: NeurIPS 2021 index. Claim: abstract and Section 1 (Section 5 above) |
 | `boixadsera2024when` | Ch3 3.8 | checked | details: OpenReview, ICLR 2024. Claim: abstract ("classical fully-connected networks, which we prove fail to learn to reason") |
-| `bronstein2021geometric` | Ch1, Ch2 | checked | details: arXiv 2104.13478. Claim not re-read |
+| `bronstein2021geometric` | Ch1, Ch2 | checked | details: arXiv 2104.13478. Claims in 1.1, read 2026-12-22 (HTML version): MLPs are universal approximators (Section 2.1, Figure 1); N of order ε^(−d) samples for Lipschitz functions (Section 2.2) |
+| `yun2020transformers` | Ch1 1.1 | checked | details: arXiv 1912.10077, ICLR 2020 camera-ready. Claim: abstract (universal for permutation-equivariant functions; with positional encodings for any continuous sequence-to-sequence function on a compact domain), read 2026-12-22 |
 | `camposampiero2024towards` | Ch2 2.5 | checked | details: Crossref (LNCS, NeSy 2024, pp. 370–385). Claim: Section 4.1, Table 2 (Section 6 above) |
 | `carpenter1990what` | Ch1 1.1 | unchecked | details checked on Crossref. Paywalled; the free DTIC copy refused automated download. Cited for "the rules behind its items were later analysed" |
 | `chollet2019measure` | Ch1, Ch2, Ch7, Ch8 | checked | arXiv v2, pp. 1, 19, 25, 26, 43, 47, 49, 51 (Section 4 above) |
