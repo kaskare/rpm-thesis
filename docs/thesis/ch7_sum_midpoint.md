@@ -2,7 +2,7 @@
 
 Chapter 6 used several models and datasets. This chapter takes the opposite approach: it keeps the model fixed and varies only the rule. We compare two rules that agree in every apparent respect, except that one of them is preserved by a shift of all values and the other is not. If the theory of Chapter 3 is correct, a built-in shift symmetry should make the first rule much easier and the second one impossible to learn, and the size of both effects should be predictable.
 
-The experiment also has a practical motivation. Arithmetic is the hardest rule of I-RAVEN-X (Section 5.7), and there are three possible reasons for this. Addition may be intrinsically complex, its table may be too large, or the models may lack a symmetry that addition has. For rows of three, Sections 7.1 to 7.8 give a clear answer. Section 7.9 transfers the results to the facet model and to rows of ten, where part of the question remains open (Section 7.10).
+The experiment also has a practical motivation. Arithmetic is the hardest rule of I-RAVEN-X (Section 5.7), and there are three possible reasons for this. Addition may be intrinsically complex, its table may be too large, or the models may lack a symmetry that addition has. For rows of three, Sections 7.1 to 7.8 give a clear answer. Section 7.9 transfers the results to the facet model and to rows of ten, where part of the question remains open (Section 7.11). Section 7.10 turns from larger values to longer rows.
 
 All values in this chapter are exact accuracies, in percent, on the rule under study, measured on about 500 unseen rows. The main comparisons with 100 and 600 training puzzles have three seeds. Results for 6,000 puzzles and for the two control rules are single runs.
 
@@ -116,64 +116,37 @@ This result has to be interpreted with care. The addition facts supply the opera
 
 ## 7.7 A prediction that failed, and why
 
-The shift symmetry reduces the midpoint to 50 orbits. A stronger symmetry should reduce it further and make it easier still. We tested this with two additional versions of the shared model, which measure offsets in a unit derived from the row itself instead of in units of 1 (Section 3.6.4).
+A stronger symmetry should make the midpoint easier still. We tested two further versions of the shared model, which measure offsets in a unit taken from the row itself (Section 3.6.4). In the *doubled* version, the unit is the largest power of two that divides the step, so that steps such as 6, 12 and 24 become equivalent. In the *scaled* version it is the step itself, so that all midpoint rows form a single orbit. With 100 puzzles, the counting learner reaches 94.3% and 100% with these symmetries, and we expected the trained models to follow. **This prediction failed**, as the upper half of the table shows:
 
-- **Doubled.** The unit is the largest power of two that divides the step $b - a$. Steps with the same odd part, such as 6, 12 and 24, become equivalent, which leaves 26 orbits. Of the 101 rows with a new step, 72 should become solvable, because their odd part occurred in training, and 29 should not.
-- **Scaled.** The unit is the step itself. All midpoint rows become equivalent and form a single orbit, so all 101 rows should become solvable.
-
-We expected the accuracies to follow the counting learner, which reaches 94.3% (doubled) and 100% (scaled) with 100 puzzles. **This prediction failed:**
-
-| Midpoint, 3 seeds | Shift only | Doubled | Scaled (seeds 1 / 2 / 3) |
+| Midpoint, exact, 3 seeds | Shift only | Doubled | Scaled (seeds 1 / 2 / 3) |
 |---|---|---|---|
-| Exact, 100 puzzles | 60.3 ± 2.7 | 49.9 ± 5.3 | 19.0 / **100.0** / 21.0 |
-| Exact, 600 puzzles | 91.0 ± 3.4 | 67.5 ± 2.0 | 29.5 / **100.0** / 20.2 |
-| Solved, of the 72 rows predicted solvable with doubling | 0 / 0 / 0 | 50 / 43 / 39 | 18 / 72 / 19 |
-| Solved, of the 29 rows predicted solvable only with scaling | 0 / 0 / 0 | **0 / 0 / 0** | 4 / 29 / 4 |
+| First version, 100 puzzles | 60.3 ± 2.7 | 49.9 ± 5.3 | 19.0 / **100.0** / 21.0 |
+| First version, 600 puzzles | 91.0 ± 3.4 | 67.5 ± 2.0 | 29.5 / **100.0** / 20.2 |
+| Corrected version, 100 puzzles | 59.9 ± 4.5 | 89.2 ± 2.7 | **100.0 / 100.0 / 100.0** |
+| Corrected version, 600 puzzles | 98.3 ± 1.9 | 99.2 ± 0.2 | **100.0 / 100.0 / 100.0** |
 
-At the level of individual rows, the count was correct: the doubled model solves many of the 72 rows and none of the 29. Overall accuracy, however, decreased instead of increasing, and the scaled model solved everything on one seed and almost nothing on the other two.
+**The cause.** The count considers one rule at a time, whereas the puzzles mix four. In Progression, the step is always 1 or 2, so a larger step indicates that a row is not a Progression. The scaling symmetry removes this cue by design. All question rows look alike, and the rule has to be inferred from the two complete rows. In most runs, however, the descriptor of a midpoint row was practically identical to that of a Progression row. It sums its features over all possible values, and this sum discards the size of the step (Appendix G.5).
 
-**The cause.** The count considers one rule at a time, whereas the puzzles mix four. In Progression, the step is always 1 or 2, so a larger step indicates that a row is not a Progression. The scaling symmetry removes this cue by design, because it makes all steps equivalent. For the scaled model, all question rows are identical, whether they belong to a midpoint or to a Progression, and the rule can be inferred only from the two complete rows. The information is available there, but in most runs the model did not use it.
-
-To find out why, we examined the internal representations of the trained models. The row descriptor should differ between a midpoint row and a Progression row. In 22 of the 24 runs that we examined, the two were practically identical (a difference below 0.0001 on a scale from −1 to 1), and the two exceptions were the two successful runs of the scaled model. The cause lies in the pooling: the descriptor sums features over all possible values, and this sum discards the size of the step (Appendix G.5). This also explains the failure of our first attempt at a correction, a gate through which the rule could switch parts of the model on and off. The information about the rule had already been lost before it reached the gate.
-
-**The correction.** We modified the descriptor so that it represents the steps within a row directly. This preserves all symmetries exactly and adds 2,048 parameters. Before starting the 18 new runs, we recorded our predictions in the lab notes of the project (they were not registered publicly): the scaled model should reach 100% on every seed, and the other two should solve the rows that they had confused with Progressions.
-
-| Corrected descriptor, 3 seeds | Midpoint, 100 puzzles | Midpoint, 600 puzzles | Sum, 100 / 600 puzzles (ceiling) |
-|---|---|---|---|
-| Shift only | 59.9 ± 4.5 | 98.3 ± 1.9 | 4.0 / 7.6 (7.9) |
-| Doubled | 89.2 ± 2.7 | 99.2 ± 0.2 | 3.4 / 5.2 (7.2) |
-| Scaled | **100.0 / 100.0 / 100.0** | **100.0 / 100.0 / 100.0** | 1.2 / 1.6 (1.4) |
-
-The order is now as predicted: the stronger the symmetry, the fewer examples are required. The descriptors of the two rules differ clearly in all 18 runs. At 600 puzzles, the shift-only model solves all 33 rows that it had previously confused with Progressions, and the doubled model at least 151 of its 152, while the sum stays at or below its ceiling in all three versions, within the sampling error. One prediction was missed by a single row. The shift-only model was predicted to solve none of the 101 rows with a new step, and one seed solved one of them, which does not exceed chance level.
+**The correction.** We modified the descriptor so that it represents the steps of a row directly. This preserves all symmetries and adds 2,048 parameters. Before the 18 new runs, we recorded in our lab notes that the scaled model should reach 100% on every seed, and that the other two should solve the rows that they had confused with Progressions. Both predictions were met. The sum stays at or below its ceiling in all versions, within the sampling error (Appendix D.5).
 
 The lesson is that an orbit count is an *upper* bound. It states what a symmetry makes possible. Whether a network attains it depends on whether its representation preserves the distinctions that the task requires.
 
 ## 7.8 Five assumptions about numbers
 
-The models of this chapter differ in their assumptions about numbers, which can now be ordered by strength. One further step belongs at the end of the scale. If values are treated as real numbers and the rule is assumed to be linear, $c = pa + qb$, the coefficients $p$ and $q$ can be computed from the two complete rows of a puzzle, without training (Section 3.6.4). This fit solves 99.6% of the sums and 99.8% of the midpoints; its few errors are puzzles whose complete rows do not determine the coefficients. On Distribute Three, which is not linear, it solves nothing.
+The models of this chapter differ in what they assume about numbers. At the end of the scale, values are treated as real numbers and the rule is assumed to be linear, $c = pa + qb$, so that $p$ and $q$ follow from the two complete rows without any training (Section 3.6.4). The table compares the assumptions with 100 training puzzles, and Figure 7.3 shows the same comparison. The three models with shifts use the corrected descriptor; the model with addition facts is that of Section 7.6.
 
-For the **midpoint** with 100 training puzzles, the scale has five steps:
-
-| Assumption about numbers | Remaining unknowns | Counting learner | Trained model, 3 seeds |
-|---|---|---|---|
-| None; values are symbols | 1,250 pairs | 5.0% | 5.0 ± 0.5% |
-| Differences are meaningful (shift) | 50 steps | 80.0% | 59.9 ± 4.5% (98.3% at 600) |
-| Differences up to doubling | 26 odd parts | 94.3% | 89.2 ± 2.7% (99.2% at 600) |
-| Ratios of differences (full scaling) | 1 number | 100.0% | **100.0 ± 0.0%** |
-| Values are real numbers and the rule is linear | None across puzzles | – | **99.8%** (no training) |
-
-For the **sum**, the order differs, because not every assumption is valid (Figure 7.3 compares both rules):
-
-| Assumption about numbers | Remaining unknowns | Counting learner | Trained model, 3 seeds |
-|---|---|---|---|
-| None; values are symbols | 1,225 pairs | 4.7% | 4.8 ± 0.6% |
-| Differences are meaningful (shift) | Cannot be learned (ceiling 7.9%) | 3.6% | 4.5 ± 2.3% |
-| Addition is known (`plus` facts) | 1 number | 100.0% | **98.2 ± 0.8%** |
-| Values are real numbers and the rule is linear | None across puzzles | – | **99.6%** (no training) |
+| Assumption about numbers | Midpoint: unknowns that remain | Midpoint: counting learner | Midpoint: trained model | Sum: trained model |
+|---|---|---|---|---|
+| None; values are symbols | 1,250 pairs | 5.0% | 5.0 ± 0.5% | 4.8 ± 0.6% |
+| Differences are meaningful (shift) | 50 steps | 80.0% | 59.9 ± 4.5% | 4.0 ± 1.8% (ceiling 7.9%) |
+| Differences up to doubling | 26 odd parts | 94.3% | 89.2 ± 2.7% | 3.4 ± 0.8% (ceiling 7.2%) |
+| Ratios of differences (full scaling) | 1 number | 100.0% | **100.0 ± 0.0%** | 1.2 ± 0.2% (ceiling 1.4%) |
+| Values are real numbers and the rule is linear | None | – | **99.8%** (no training) | **99.6%** (no training) |
+| *In addition to shifts:* addition is known (`plus` facts) | – | – | 63.9 ± 3.9% | **98.2 ± 0.8%** |
 
 ![**Figure 7.3.** Five assumptions about numbers, ordered by strength, and their effect on the midpoint with 100 training puzzles. The stronger the assumption, the fewer cases remain to be learned, from 1,250 pairs to 50, 26 and finally 1 orbit, and the higher the accuracy of the trained models (means over three seeds, with the corrected row descriptor; crosses mark the first version). For the sum, the same assumptions lower the ceiling from 7.9% to 1.4%, until addition facts raise the accuracy to 98.2%.](../figures/ladder_of_priors.png)
 
-Every step replaces training examples by a prior, the exchange described by Chollet (2019, pp. 1, 43), and every prior excludes certain rules. Shift equivariance excludes the sum, and linearity excludes Distribute Three. At 100 puzzles, the shift-equivariant model remains below the counting learner on the midpoint (59.9% against 80.0%), and at 600 it almost reaches it. A plausible explanation is that 100 puzzles provide only one or two examples per orbit, while 50 orbits have to be represented in layers of width 32. We did not test this explanation separately.
+Every step replaces training examples by a prior, the exchange described by Chollet (2019, pp. 1, 43), and every prior excludes certain rules. Shift equivariance excludes the sum, and linearity excludes Distribute Three, on which the linear fit solves nothing. With 100 puzzles, the shift-equivariant model remains below the counting learner (59.9% against 80.0%), for a reason that we did not test; with 600 it almost reaches it.
 
 ## 7.9 Back to the main model
 
@@ -204,7 +177,31 @@ All predictions were confirmed except one: without addition facts, Arithmetic wi
 
 ![**Figure 7.4.** Exact accuracy (%) by rule for three representations of the values, on rows of ten. All models were trained on values from 0 to 50 (means over three seeds). Unnamed values solve the three rules that are preserved by shifts, on any range, and fail on Arithmetic, until addition facts are supplied.](../figures/value_tiles.png)
 
-## 7.10 What this chapter shows
+## 7.10 From short rows to long ones
+
+So far, only the values have grown. A second question is whether a model can solve puzzles that are *longer* than those it was trained on. The facet model cannot. On row lengths that did not occur in training, its variants reach only 48–66% (Appendix E.1). A likely cause is that they average over the panels of a row, and such an average behaves differently when the row is longer.
+
+A template offers an alternative, *recursion*. A recursive rule computes the state of a panel from the state of its predecessor:
+
+```
+state(Q) :- state(P), next(P, Q), check(P, Q)
+```
+
+The rule is unrolled as often as the row requires, always with the same weights. This is again a symmetry, now along the row: the check between two neighbouring panels is the same at every position.
+
+We built two such models for puzzles with a single object per panel. Neither contains an average over panels, rows or values. In the first, the four rules are written into the template, and only their weighting is learned. In the second, the check between neighbouring panels is learned from the relative features of Section 7.9, while the running sum and the running difference of a row are still computed by rules without weights. Both were trained on rows of three with values from 0 to 50 only, and then applied without any further training to 1,000 unseen puzzles of every kind:
+
+| Trained on rows of three, values `0–50`; matched, 3 seeds | Rows of 3 | Rows of 10 | Rows of 20 | Rows of 10, values `0–1,000` |
+|---|---|---|---|---|
+| Recursion, rules written in | 100 | **100** | **100** | **100** |
+| Recursion, checks learned | 98.5 ± 2.3 | **92.4 ± 2.9** | **88.1 ± 1.7** | **91.5 ± 10.9** |
+| Facet model with unnamed values and addition facts, with averages | 100.0 | 55.4 ± 9.2 | 59.0 ± 8.1 | – |
+
+With the rules written in, the model solves every puzzle at every length and range. This shows that the recursion is exact, but not that anything about the rules was learned. The second model is the actual test. From rows of three, it learns checks that still solve 88% of the puzzles with rows of twenty, and it transfers to longer rows and larger values at the same time. The model with averages fits the training length perfectly and loses about 40 points on every other length.
+
+The result has three limits. In two of the three seeds, the accuracy on one rule decreases gradually with the length of the row; Arithmetic, for example, falls from 99.6% to 53.7% in one of them. The large spread in the last column is caused by a single seed (79.0%). And the learned model is a revision of an earlier version that we had inspected on long rows, so the long rows influenced its design, although not its weights. Combining the recursion with the facet model for several objects is future work (Section 8.7). Appendix E.2 describes the templates.
+
+## 7.11 What this chapter shows
 
 **Main result.** A symmetry is not beneficial or harmful in itself. What matters is whether the rule shares it, and counting orbits determines in advance how much can be gained or lost. The same shift symmetry reduces the midpoint from 1,250 cases to 50 and limits the sum to 7.9%, while addition facts reduce the sum to a single orbit and leave the midpoint unaffected.
 

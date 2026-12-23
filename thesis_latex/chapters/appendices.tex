@@ -611,39 +611,44 @@ Column roles (co-trained on rows of 5 \& 10) & 79.3 (14.2), \emph{trained} & 93.
 
 Across every untrained length, matched accuracy stalls at 47.7–66.3\% and only Constant transfers: even after co-training on lengths 5 and 10, exact rule decoding on rows of 20 (\texttt{Constant /\allowbreak{} Progression /\allowbreak{} Distribute /\allowbreak{} Arithmetic}) drops to \texttt{99.7 /\allowbreak{} 2.9 /\allowbreak{} 11.3 /\allowbreak{} 4.7} for the fold and \texttt{98.3 /\allowbreak{} 38.6 /\allowbreak{} 5.8 /\allowbreak{} 3.9} for roles (collapsing the fold's 99.2\% trained-length Progression to 2.9\%). Parameter sharing across steps makes length extrapolation \emph{syntactically possible} without making recurrent states \emph{length-invariant}: readouts calibrate to the state distribution after the trained step count, compounded by $\tanh$ saturation across 19 steps and length-dependent generator initial-value distributions (while mean pooling over \texttt{mid} remains sensitive to operand count). On 3-column I-RAVEN, the row fold also trails the plain facet model (\texttt{95.8 (63.0)} vs. \texttt{97.3 (69.1)}).
 
-\section{Zero-shot row-length and value-range transfer via no-pooling recursion}\label{sec:E.2}
+\section{The recursive models of Section~\ref{sec:7.10}}\label{sec:E.2}
 
-\textbf{Design principle.} Why did Appendix~\ref{sec:E.1} fail while recursive logic should generalise across arbitrary chain lengths? Pooling operators (\texttt{avg}, \texttt{sum}, \texttt{max}) alter neuron fan-in or activation distributions as row length $n$ grows. We therefore designed templates trained exclusively on single-object (\texttt{center\_single}) \textbf{3-column} I-RAVEN-X (\texttt{0–50}, 6,000 puzzles—where each panel contains one object so facts \texttt{x(P, A, V)} index panels directly; extending to multi-object layouts would require object-indexed facts \texttt{x(O, A, V)} as in \texttt{facet\_axis}) and evaluated zero-shot across row lengths \texttt{3, 4, 5, 7, 10, 15, 20} and value ranges up to \texttt{0–1,000} (with lengths 7 and 15 generated only \emph{after} architecture freeze), enforcing strict \textbf{zero pooling}: every non-output rule has at most one grounding per head atom, and information propagates strictly left-to-right along \texttt{next(P, Q)} to terminal blank \texttt{q}:
+\textbf{Why no averages.} An average, a sum or a maximum over the panels of a row receives more inputs when the row becomes longer, and its values then follow a different distribution. In the models of this section, every rule with a trained input therefore has at most one instance per result, and information moves along a row only from one panel to the next, up to the missing panel.
+
+\textbf{Data.} All models are trained on 6,000 puzzles of I-RAVEN-X with rows of three and values from 0 to 50, and evaluated on 1,000 unseen puzzles for each row length (3, 4, 5, 7, 10, 15 and 20) and each range of values (up to 100 and 1,000). The puzzles with rows of 7 and 15 were generated only after the second version had been designed. The test split was not used.
+
+\textbf{Four versions.} The design was developed in steps:
 
 \begin{itemize}
-\item \textbf{\texttt{v1} (37 weights, partial pooling):} Propagates step chains and bidirectional running sums along \texttt{next}, but still averages row-1 value-membership share for Distribute (failing on long Arithmetic rows because 19-operand sums below 50 contain 74\% zeros, raising row-1 value overlap from 7\% on rows of 3 to 79\% on rows of 20 and triggering false Distribute predictions on two of three seeds).
-\item \textbf{\texttt{v2} (41 weights, zero pooling, rules written in):} Replaces Distribute's average with an exact all-or-nothing \texttt{next}-walk (\texttt{seen}, \texttt{dall}: every value in row 1, no repeats); only rule-combination weights are learned.
-\item \textbf{\texttt{facet\_axis} without column averages (303,648 weights, pooled comparison):} Removes named column roles from Section~\ref{sec:7.9}'s \texttt{facet\_axis} + \texttt{plus} model while retaining row \texttt{max} and value/row \texttt{avg} pooling.
-\item \textbf{\texttt{v3} (953 weights, zero pooling, learned checks):} Replaces programmed rules with an 8-channel learned local compatibility check at \texttt{(Q, V)} reading the facet offset kernel from predecessor \texttt{P}, \texttt{P}'s step, row-1 membership, repeats, running sum/difference, and binary first/last panel flags, chained via exact Łukasiewicz conjunction $\operatorname{ok}(Q) = \operatorname{ReLU}(\operatorname{ok}(P) + c(Q) - 1)$.
-\item \textbf{\texttt{v4} (1,705 weights, zero pooling, translation-invariant checks):} Informed by tracing \texttt{v3} on long rows, \texttt{v4} removes first/last flags and running sums from the interior neighbour check (enforcing strict step-translation symmetry along \texttt{next}), moves running sum/difference verification to a dedicated terminal check at the final panel, and applies saturating gates $\min(1, 1.1\sigma(\cdot))$ so passing steps suffer zero multiplicative decay across 19 conjunctions (note that \texttt{facet\_\allowbreak{}recursion\_\allowbreak{}v4.py} retains unweighted deductive recurrences for \texttt{seen}, running sum \texttt{sp}, and running difference \texttt{sm}, and explicitly names \texttt{"r1"} when reading row-1 membership, breaking \texttt{r1} $\leftrightarrow$ \texttt{r2} symmetry).
+\item \textbf{\texttt{v1}} (37 weights) follows the steps and the running sums along the row, but still averages how many values of the row also occur in row 1. In long Arithmetic rows most values are zero, so this share is high, and in two of three seeds the model mistakes such rows for Distribute.
+\item \textbf{\texttt{v2}} (41 weights) replaces this average by an exact walk along the row, which checks whether every value occurs in row 1 and none is repeated. The four rules are written in; training only learns how to weigh them.
+\item \textbf{\texttt{v3}} (953 weights) learns the check instead. For a panel and a value, the check reads the step from the previous panel, the previous step, whether the value occurs in row 1, whether it is repeated, whether it equals the running sum or difference, and whether the panel is the first or the last one. The checks of a row are combined by an exact conjunction, $\operatorname{ok}(Q) = \operatorname{ReLU}(\operatorname{ok}(P) + c(Q) - 1)$, where $c(Q)$ is the check at panel $Q$.
+\item \textbf{\texttt{v4}} (1,705 weights) corrects two weaknesses that became visible when we followed the checks of \texttt{v3} along rows of up to 20 panels. First, the check between neighbours no longer knows whether a panel is the first or the last one, so it is the same at every position; the running sum enters only in a separate check at the end of the row. Second, a check that is passed now has the value $\min(1, 1.1\,\sigma(\cdot))$, which can be exactly 1. In \texttt{v3} it was always slightly smaller, and the losses added up along the row.
 \end{itemize}
+
+Section~\ref{sec:7.10} reports \texttt{v2} and \texttt{v4}. For comparison, the table includes the facet model with unnamed values and addition facts (Section~\ref{sec:7.9}) without column roles, which still takes the maximum over the panels of a row and averages over values and rows. Figure~\ref{fig:v4_vs_facet_axis} contrasts it with \texttt{v4}.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\linewidth]{figures/v4_vs_facet_axis}
-\caption{Architectural comparison between Section~\ref{sec:7.9}'s pooled \texttt{facet\_axis} model (left, 358,944 weights, averaging across middle columns and values—tying representations to trained row length) and \texttt{row\_recursion\_v4} (right, 1,705 weights, zero pooling, applying one shared local compatibility check sequentially along \texttt{next} with exact Łukasiewicz conjunctions).}\label{fig:v4_vs_facet_axis}
+\caption[{Two ways to read a row}]{Two ways to read a row. Left: the facet model with unnamed values, which pools over the panels of a row and over the values (358,944 weights). Right: the recursive model \texttt{v4} (1,705 weights), which applies the same check to every pair of neighbouring panels and combines the results along the row.}\label{fig:v4_vs_facet_axis}
 \end{figure}
 
-\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}YlllllY@{}}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}YllllY@{}}
 \toprule
-Template (trained on rows of 3, \texttt{0–50}, 3 seeds) & Parameters & Pooling & Rows of 3 & Rows of 10 & Rows of 20 & Rows of 10, \texttt{0–1,000} \\
+Matched accuracy, 3 seeds & Weights & Rows of 3 & Rows of 10 & Rows of 20 & Rows of 10, \texttt{0–1,000} \\
 \midrule
-\texttt{v1} & 37 & Row average & 98.6 ± 1.8 & 90.8 ± 8.1 & 88.2 ± 10.2 & – \\
-\texttt{v2} (rules written in) & 41 & \textbf{None} & \textbf{100} & \textbf{100} & \textbf{100} & \textbf{100} \\
-\texttt{facet\_axis} without column averages & 303,648 & \texttt{max} + \texttt{avg} & 100.0 & 55.4 ± 9.2 & 59.0 ± 8.1 & – \\
-\texttt{v3} (learned checks, endpoint flags) & 953 & \textbf{None} & 98.3 ± 2.3 & 77.4 ± 7.2 & 56.4 ± 8.0 & 80.1 ± 11.9 \\
-\texttt{v4} (learned position-invariant checks) & 1,705 & \textbf{None} & 98.5 ± 2.3 & \textbf{92.4 ± 2.9} & \textbf{88.1 ± 1.7} & \textbf{91.5 ± 10.9} (argmax \textbf{97.1 ± 2.5}) \\
+\texttt{v1} & 37 & 98.6 ± 1.8 & 90.8 ± 8.1 & 88.2 ± 10.2 & – \\
+\texttt{v2} (rules written in) & 41 & \textbf{100} & \textbf{100} & \textbf{100} & \textbf{100} \\
+\texttt{v3} (learned checks) & 953 & 98.3 ± 2.3 & 77.4 ± 7.2 & 56.4 ± 8.0 & 80.1 ± 11.9 \\
+\texttt{v4} (the same check at every position) & 1,705 & 98.5 ± 2.3 & \textbf{92.4 ± 2.9} & \textbf{88.1 ± 1.7} & \textbf{91.5 ± 10.9} \\
+Facet model with averages & 303,648 & 100.0 & 55.4 ± 9.2 & 59.0 ± 8.1 & – \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Eliminating pooling while enforcing translation symmetry along \texttt{next} unlocks simultaneous length and value extrapolation: \texttt{v2} achieves \textbf{100.0\%} across every rule, row length (3 to 20, including held-out 7 and 15), value range (\texttt{0–50} to \texttt{0–1,000}), metric, and seed, while \texttt{facet\_axis} with pooling collapses immediately off length 3 (55–59\% matched, 0–28\% Arithmetic exact). Among learned local-check templates, removing endpoint flags and soft-AND decay lifts 20-column matched accuracy by \textbf{+31.7 points} from \texttt{v3} (56.4\%) to \texttt{v4} (\textbf{88.1 ± 1.7\%}; Constant 100\% and Distribute 99.3–100\% everywhere, and 97.1 ± 2.5\% argmax on 10-column \texttt{0–1,000} where flat 1,001-way softmax dilutes Euclidean candidate matching on seed 2). Because 3-column training rows (\texttt{c1 -> c2 -> c3}) contain only a single non-terminal transition (\texttt{c1 -> c2}, where \texttt{c1} lacks a predecessor step) and never supervise consecutive interior \texttt{n}-checks ($j \ge 3$) independently of the terminal check at \texttt{c3}, length-3 training structurally under-identifies 19-step dynamics; one rule per seed still decays gradually with length (seed 0 Progression: $97.8\% \to 75.8\%$; seed 1 Arithmetic: $99.6\% \to 53.7\%$; seed 2 holds 99.8\% and 89.2\% on rows of 20 from a 79.3\% 3-column Arithmetic baseline), at which point row-recursion exploration was concluded.
+\textbf{What remains.} \texttt{v4} is exact on Constant at every length and at least 99.3\% exact on Distribute. In the first seed, Progression falls from 97.8\% on rows of three to 75.8\% on rows of twenty, and in the second, Arithmetic falls from 99.6\% to 53.7\%. The third holds both rules on long rows (99.8\% and 89.2\%), but reaches only 79.3\% on Arithmetic with rows of three. A plausible reason is that a row of three contains only one check between two inner panels, so the training data hardly constrain what happens over nineteen steps. With values up to 1,000, the third seed matches 79.0\% of the puzzles although its most probable values are correct in 97.9\%, because its output is spread over 1,001 values.
 
 \chapter{Reproducibility guide}\label{app:F}
 
@@ -904,6 +909,8 @@ The lines give the state of the value $v$ as seen from panel $p$, the state of t
 \textbf{The ceiling in the runs (Section~\ref{sec:7.4}).} Over all 172 evaluated epochs of the nine shared runs on the sum, 8 lie above 7.9\%, the highest at 9.7\%. With 507 rows the standard error at 7.9\% is 1.2 points. Mirror stays slightly below the midpoint in the shared model because its steps can also be $\pm 1$, so more of its rows look like a Progression (81 of 503, against 33 of 505).
 
 \textbf{Exactness of the stronger symmetries (Section~\ref{sec:7.7}).} The scaled model is equivariant to every shift and scaling on all test puzzles, with a largest difference of $2 \cdot 10^{-17}$. The doubled model is equivariant to doubling on the 68–81\% of puzzles in which the doubled steps stay within $\pm 50$, and not on the others.
+
+\textbf{Rows with a new step (Section~\ref{sec:7.7}).} Of the 101 unseen midpoint rows whose step did not occur in 100 training puzzles, the count says that doubling makes 72 solvable, because their odd part occurred, and 29 not. The first version of the doubled model solves 50, 43 and 39 of the 72 and none of the 29. The shift-only model solves none of either group, and the scaled model 18, 72 and 19 of the 72 and 4, 29 and 4 of the 29. With the corrected descriptor and 600 puzzles, the shift-only model solves all 33 rows that it had confused with Progressions, and the doubled model at least 151 of its 152. One prediction was missed by a single row: the corrected shift-only model was expected to solve none of the 101 rows, and one seed solved one of them.
 
 \textbf{The look inside the models (Section~\ref{sec:7.7}).} The table gives the largest difference between the mean row descriptor of a midpoint row and that of a Progression row, over all features (\texttt{analysis/\allowbreak{}twins\_\allowbreak{}probe.py}).
 
