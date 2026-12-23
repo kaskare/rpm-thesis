@@ -2,6 +2,7 @@
 data/
 experiments/
 log/
+logs/
 out/
 left_center_single_right_center_single/
 *.out
