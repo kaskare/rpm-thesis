@@ -9,11 +9,10 @@ numbers come from.
 
 ### Only you can do these
 
-1. **The assignment PDF from KOS**, to go after the title page.
-2. **The title.** The working title is "What a Symmetry Is Worth: Pricing Inductive Bias in Relational Models of
-   Raven's Matrices". Outline §1 suggests putting the assignment's words (symmetry-aware, object recognition,
-   relational neural networks) into the subtitle or the abstract.
-3. **The declaration and the acknowledgements.** You sign the declaration. The acknowledgements are yours to write.
+1. **The assignment PDF from KOS:** done, 23 December (`thesis_latex/img/assignment_1.pdf`, `assignment_2.pdf`).
+2. **The title:** done, 23 December. The assigned title in both languages, without a subtitle (the user's decision, although ČVUT_MP_2023_06_V05, 11.2 a, mentions subtitles).
+2a. **The assignment's five points and six sources against the text:** done, 23 December (Sections 1.5, 2.1, 2.2 and 2.5).
+3. **The acknowledgements.** The declaration from KOS is in (23 December, option "used"). The acknowledgements are yours to write; the sentence for the RCI cluster is in `main.tex` (23 December, the RCI wiki's text for users of the cluster).
 4. **Credit for the reflection relation in Section 3.3,** and one result to pass on to your supervisor (Appendix
    E.1): see `docs/private/OPEN_ITEMS_private.md`.
 6. **Two sources nobody could check.** Raven (1938) is a book from 1938 that is not online. Carpenter et al. (1990) is
@@ -28,14 +27,13 @@ numbers come from.
 - **Compile it on Overleaf** with pdfLaTeX and BibTeX, and send me the log. I could not compile here, so expect a
   few errors on the first run. The class is `ctuthesis`; if Overleaf does not find it, start from Overleaf's
   ctuthesis template and copy the files in.
-- **Fill in the TODOs in `main.tex`:** your name, study programme, the submission date, Gustav's titles, the
-  assignment PDF, the acknowledgements.
-- **Check what Claude drafted (marked CHECK):** the Czech title and subtitle, the Czech abstract and keywords, the
-  department, and the class keys `doctype = M` and `faculty = F3`.
-- **The declaration.** The English text in `main.tex` is the usual ČVUT wording. Check it against FEL's current rules.
-  Check in particular whether the current ČVUT guideline on ethical principles for theses (a version of 31 October
-  2025 is on cvut.cz; I could not read the PDF here) asks you to state how AI tools were used. This thesis was drafted
-  with a lot of help from Claude, so that statement matters.
+- **Fill in the TODOs in `main.tex`** (name, department and study programme done, 23 December): the submission date and the acknowledgements.
+- **Check what Claude drafted (marked CHECK):** the Czech abstract and keywords, and the class keys `doctype = M` and `faculty = F3`.
+- **The declaration and the use of AI** (rules read on the CTU and FEL websites, 23 December). The declaration page is the one that KOS generates
+  (FEL_SD_2025_01_V03, 3.12; ČVUT_MP_2023_06_V05, 5.3, 5.4 and 5.11), in English and with the option "used"; it is in `main.tex` since 23 December. Every part generated
+  with AI has to be marked in the thesis (5.11), and the supervisor sets the acceptable level (5.12). ČVUT_MP_2024_02, 6.4, recommends a statement of which
+  tools were used, how and in which parts; without one, the thesis counts as written without AI. ČVUT_MP_2023_05_V02, 4.1: rewording is allowed if
+  the tool is listed, and the results must not be written by AI. This thesis was drafted with a lot of help from Claude, so both the marks and the statement matter.
 - **Labels a and b for Wang et al. 2023.** The PDF prints whichever letters the bibliography style assigns; they may
   be the other way round from the Markdown drafts. Citations go by key, so nothing breaks, but the drafts and the PDF
   may then differ in the letters.

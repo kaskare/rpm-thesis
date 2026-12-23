@@ -5,9 +5,9 @@ Chapter 5 compared complete models that differ in many respects. This chapter ch
 1. **A data symmetry saves training examples** by a factor that can be counted beforehand. The gain is large in the low-data regime and vanishes with sufficient data (Section 6.2).
 2. **In distribution, weight sharing is sufficient.** A model with shared weights but without an exact symmetry performs as well as an equivariant one, because it learns the symmetry from the data (Section 6.3).
 3. **Out of distribution, the symmetry has to be exact.** Where the training data do not exhibit the symmetry, only a built-in one prevents errors and shortcuts (Sections 6.4 to 6.6).
-4. **An incorrect symmetry can be harmless or fatal.** If it affects only puzzles that never occur, it costs additional data at most. If it contradicts the labels, it imposes a ceiling on accuracy (Section 6.7).
+4. **An incorrect symmetry can be harmless or fatal.** If it affects only puzzles that never occur, it costs additional data at most. If it contradicts the labels, it imposes a ceiling on accuracy (Section 6.7 and Chapter 7).
 
-Unless stated otherwise, results refer to unseen puzzles, and values without ± come from a single seed. The same models were later evaluated once on test puzzles, with consistent results (Appendix D.6).
+Unless stated otherwise, results refer to unseen puzzles, and values without ± come from a single seed. Except for the unseen combination of Section 6.4, the same models were later evaluated once on test puzzles, with consistent results (Appendix D.6).
 
 ## 6.1 How the experiments are set up
 
@@ -80,16 +80,19 @@ Exact equivariance would therefore be redundant if the training data always exhi
 
 | Model | Held out | In training (3,000 per layout) |
 |---|---|---|
-| Facet model (3 seeds) | **88.6 ± 1.0%** | 89.1 ± 0.7% |
+| Facet model, exact symmetry (3 seeds) | **88.6 ± 1.0%** | 89.1 ± 0.7% |
+| Facet model, attribute labels (3 seeds) | 61.8 ± 6.8% | 88.9 ± 0.4% |
 | Attribute GNN B, exact symmetry (3 seeds) | **84.7 ± 0.6%** | 87.4 ± 1.8% |
-| Attribute GNN A, labels | 42.3% | 85.9% |
+| Attribute GNN A, labels (3 seeds) | 35.4 ± 8.5% | 86.2 ± 0.4% |
 | Object GNN | 20.6% | 83.2% |
 | MLP | 19.7% | 68.0% |
 | ViT, width 224 | 18.5% | 48.9% |
 
-The two equivariant models lose almost nothing ($-0.5 \pm 1.5$ and $-2.7 \pm 2.4$ points). By construction, they do not distinguish size from colour or type, so what they learn about Progression on one attribute applies to all. GNN A shares its weights in the same way as GNN B and performed equally well in distribution, but here it loses **43.6 points**. From its training data it had learned to treat the attributes alike only for the combinations that occurred.
+The two equivariant models lose almost nothing ($-0.5 \pm 1.5$ and $-2.7 \pm 2.4$ points). By construction, they do not distinguish size from colour or type, so what they learn about Progression on one attribute applies to all. The labelled models share their weights in the same way and perform equally well when the combination occurs in training. Here, however, the labelled facet model loses **27 ± 7 points** and GNN A **51 ± 9 points**. The first of these comparisons is the cleanest, because both versions of the facet model have the same architecture and differ only in the labels. From their training data, the labelled models have learned to treat the attributes alike only for the combinations that occurred. How they treat the missing one is not determined by the data, and the results therefore vary strongly between seeds. Figure 6.2 shows the losses of all models.
 
-In matched accuracy, the main metric of this thesis, the loss is much smaller, because an incorrect size often leaves the correct candidate closest. On the 2,368 unseen puzzles with the held-out combination, GNN A drops by 7.9 points (from 97.4% to 89.5%) and GNN B by 0.2 (from 97.6% to 97.4%). Exact equivariance is thus worth more than 40 points when the size has to be generated, and about 8 points when a candidate has to be identified. This result rests on a single run of GNN A, and the cleaner comparison, a facet model with attribute labels trained on the same data, is still missing (Section 8.6).
+![**Figure 6.2.** A combination of rule and attribute that never occurs in training. Left: puzzles with Progression on size were removed; type never follows Arithmetic in I-RAVEN. Right: exact accuracy on size in unseen puzzles with this combination, for models trained with and without such puzzles (means over three seeds for the first four). The facet model with labels and Attribute GNN A share their weights but can distinguish the attributes. Only the two models with exact symmetry transfer the rule almost without loss.](../figures/held_out.png)
+
+In matched accuracy, the main metric of this thesis, the loss is much smaller, because an incorrect size often leaves the correct candidate closest. On the 2,368 unseen puzzles with the held-out combination, the labelled facet model reaches 91.7 ± 1.6% and the equivariant one 97.7 ± 0.1%; for GNN A and GNN B, the values are 86.7 ± 3.4% and 97.4 ± 0.3%. Exact equivariance is thus worth 27 points in the facet model and 49 in the GNN when the size has to be generated, but only 6 and 11 points when a candidate has to be identified.
 
 **An unseen layout.** We trained on six layouts without `up-down` and tested on `up-down`. All three models with one node per attribute transfer without loss (facet model 99.1%, GNN B 99.5%, GNN A 99.9%), whereas the others remain near chance (Object GNN 23.6%, ViT 14.0%, MLP 13.3%). Since GNN A succeeds as well, the transfer is due to the factorisation into attributes and not to exact symmetry. These values are matched accuracies; exact accuracy is zero for all models, because the output weights for the two positions of this layout were never trained.
 
@@ -123,7 +126,9 @@ The baselines show that such shortcuts arise whenever a valid symmetry is absent
 | MLP | 72.8%, then 72.4% | 84.4%, then **47.7%** |
 | ViT, width 64 | 79.1%, then 78.9% | 52.9%, then **38.5%** |
 
-On I-RAVEN the rows are sampled independently, and all models learn from the data that their order is irrelevant. On the long rows, every model without the built-in symmetry deteriorates sharply.
+On I-RAVEN the rows are sampled independently, and all models learn from the data that their order is irrelevant. On the long rows, every model without the built-in symmetry deteriorates sharply. Figure 6.3 shows the shortcut and its consequences.
+
+![**Figure 6.3.** A shortcut and how the exchange of two rows exposes it. Top: in all Distribute puzzles of the training set, the missing value occurs at one of two fixed pairs of positions in rows 1 and 2, here in columns 2 and 1. After the exchange, these positions contain other values, although the answer remains the same. Bottom: matched accuracy on the original puzzles and after the exchange. The models in which rows 1 and 2 are exchangeable are unaffected.](../figures/shortcut.png)
 
 GNN A is particularly instructive. With the regularisation tuned on I-RAVEN, it is 9.2 points more accurate than GNN B on the original puzzles and 30 points less accurate after the exchange. It would be natural to attribute its lead to the shortcut. To test this, we retrained GNN A without regularisation, as we had done for GNN B in Section 5.7, with two seeds:
 
@@ -140,7 +145,7 @@ High accuracy on generated puzzles therefore does not show that a model has lear
 
 In the previous sections, exact symmetry protected a model outside its training distribution. It can also improve accuracy in distribution and with the full training set.
 
-In rows of ten, Arithmetic means that either the last value is the sum of the nine others, or the first value is the sum of all that follow. In both cases the eight middle values are summands, and their order is irrelevant. The answer to a Distribute puzzle does not depend on the order either. The training data do not exhibit this symmetry clearly, because the generator samples the operands sequentially, with a different distribution at each position.
+In rows of ten, Arithmetic means that either the last value is the sum of the nine others, or the first value is the sum of all that follow. In both cases the eight middle values are summands, and their order is irrelevant. The answer to a Distribute puzzle does not depend on the order either. The training data do not exhibit this symmetry clearly, because the values are distributed differently in every column: the share of zeros falls from 79% for the first operand to about 55% for the later ones, and the last operand is never zero.
 
 *Column roles* build it in. Instead of ten named columns, the model distinguishes only three roles, first, middle and last, and is therefore invariant to permutations of the middle columns. We predicted that exact accuracy on Arithmetic would increase and that Progression would not suffer, because the first value, the last value and the mean of the middle values suffice to identify a constant step.
 
@@ -158,9 +163,9 @@ The prediction was confirmed. Column roles increase matched accuracy by **6.8 ±
 
 ## 6.7 What a wrong symmetry costs
 
-Chapter 3 distinguishes two kinds of incorrect symmetry. We built one of each into the facet model, on I-RAVEN-X with rows of three and values from 0 to 10, and recorded our predictions before training.
+Chapter 3 distinguishes two kinds of incorrect symmetry. The first is tested here with the facet model, on I-RAVEN-X with rows of three and values from 0 to 10. We recorded our prediction before training.
 
-**An incorrect symmetry that is never contradicted.** The first model identifies columns 1 and 2 and therefore cannot distinguish the row $(a, b, c)$ from $(b, a, c)$. This is incorrect for Progression, which has a direction. But the exchanged rows never occur in the data, so the model is never forced to assign one answer to two different cases. Subtraction, $c = a - b$, also becomes harder, because the model cannot tell minuend and subtrahend apart. The answer remains determined nevertheless: the generator permits no negative values, so the smaller operand is always subtracted from the larger. *We predicted no ceiling, and at most an increased demand for data.*
+**An incorrect symmetry that is never contradicted.** The model identifies columns 1 and 2 and therefore cannot distinguish the row $(a, b, c)$ from $(b, a, c)$. This is incorrect for Progression, which has a direction. But the exchanged rows never occur in the data, so the model is never forced to assign one answer to two different cases. Subtraction, $c = a - b$, also becomes harder, because the model cannot tell minuend and subtrahend apart. The answer remains determined nevertheless: the generator permits no negative values, so the smaller operand is always subtracted from the larger. *We predicted no ceiling, and at most an increased demand for data.*
 
 | Exact accuracy by rule: Constant / Progression / Distribute / Arithmetic | 6,000 training puzzles | 600 training puzzles |
 |---|---|---|
@@ -169,26 +174,16 @@ Chapter 3 distinguishes two kinds of incorrect symmetry. We built one of each in
 
 This was confirmed. With 6,000 puzzles, the model still reaches 98.6% matched accuracy and solves every Progression. With 600 puzzles, its accuracy on Arithmetic is 13.8 points lower, and the loss is due entirely to subtraction, which drops from 80.8% to 47.3%. On addition, for which the symmetry is valid, accuracy even increases slightly (from 70.2% to 73.5%), as it does on Distribute.
 
-**A symmetry that contradicts the labels.** The second model assigns the same input code to the values $v$ and $10 - v$, as if the value axis were folded in the middle. A puzzle and its reflection then have identical inputs but different answers. Since both occur equally often, the model can be correct on only about half of them. For Constant, Progression and Distribute, we computed ceilings of **54.4%, 56.0% and 55.0%**; Arithmetic has no such ceiling. Since type never follows Arithmetic, its ceiling is about 55%. For size and colour, where a quarter of the rows follow Arithmetic, it is about 66%.
-
-| | 600 training puzzles | 6,000 training puzzles |
-|---|---|---|
-| Facet model, matched | 95.1% | 99.2% |
-| Folded values, matched (exact) | 39.7% (14.0%) | 46.6% (13.4%) |
-| Folded values, individual attributes, exact (type / size / colour) | 57% / 52% / 49% | 52% / 53% / 50% |
-
-The ceiling is respected, and ten times more data yield no improvement. On type, accuracy is at the predicted ceiling of about 55%. (The 57% at 600 puzzles exceeds it by less than two standard errors.) On size and colour, accuracy is close to 50% and thus clearly below the ceiling of 66%, so another factor limits the model there, which we did not identify.
-
-The values for individual attributes are obtained with a decoder that rounds each bit independently. With our standard decoder, accuracy is much lower, 14.3% of the complete panels on the test split. The reason is the training objective: if two answers are equally likely, the squared error is minimised by their mean, and the mean of $v$ and $10 - v$ is 5. Appendix G.4 gives the details.
+**An incorrect symmetry that contradicts the labels.** The second kind forces the model to answer some puzzles incorrectly, no matter how much data it has. Chapter 7 studies this case in detail, with the shift of all values and the rule of addition. A further experiment, in which a value $v$ and its reflection $10 - v$ are treated alike, is described in Appendix G.4: exact accuracy stays below the computed ceilings, and ten times more data do not improve it.
 
 ## 6.8 Summary
 
 | Relation of the symmetry to the data | Prediction | Result |
 |---|---|---|
 | Data symmetry | Saves data by a countable factor; no gain with sufficient data | Components: +14.2 points at 100 puzzles, −0.1 at 6,000. Attributes: +13.5 at 600, +6.3 at 6,000. The data factors of 2 and 2–3 hold within the spread of the seeds |
-| Weights shared, symmetry not exact | No loss in distribution, a large loss out of distribution | Within ±1.4 points in distribution. On an unseen combination of rule and attribute, exact size 42.3% against 84.7 ± 0.6%, matched 89.5% against 97.4 ± 0.3% (one run of the labelled model) |
+| Weights shared, symmetry not exact | No loss in distribution, a large loss out of distribution | Within ±1.4 points in distribution. On an unseen combination of rule and attribute, exact size 61.8 ± 6.8% against 88.6 ± 1.0% for the facet model and 35.4 ± 8.5% against 84.7 ± 0.6% for the GNN; matched, 6 and 11 points lower |
 | Out of support, transformed puzzles valid | No harm; excludes shortcuts; can improve accuracy | Content-based gates are unaffected by exchanged rows (93.7%), one gate per panel drops from 97.7% to about 60%. Column roles raise exact accuracy on Arithmetic from 20.9% to 36.0% on the test split |
 | Out of support, transformed puzzles invalid | No ceiling, possibly more data required | Columns 1 and 2 identified: 98.6% matched at 6,000 puzzles, 3.0 points lower at 600 |
-| Conflicting | A ceiling independent of the amount of data | Folded values: 49–57% exact per attribute at 600 puzzles, 50–53% at 6,000 (ceilings about 55% on type, 66% on size and colour) |
+| Conflicting | A ceiling independent of the amount of data | Chapter 7: the sum stays below its ceiling of 7.9%, and the facet model with unnamed values reaches 10.3% exact on Arithmetic instead of 39.6% |
 
-The hypotheses derived from Chapter 3 are confirmed on the benchmark, with two reservations: the comparison on the unseen combination includes only one run of the labelled model, and the ceiling is attained only on type. The next chapter examines the first and the last row of the table more closely. It keeps the model fixed, varies only the rule, and compares exact numerical predictions.
+The hypotheses derived from Chapter 3 are confirmed on the benchmark. The next chapter examines the first and the last row of the table more closely. It keeps the model fixed, varies only the rule, and compares exact numerical predictions.

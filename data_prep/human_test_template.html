@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern puzzles</title>
+<meta name="claude:search" content="A short pattern test: 3 practice puzzles, then 20 puzzles where one panel of a 3 by 3 grid is missing and you choose the panel that completes it out of eight. Black, white and grey shapes, one puzzle per screen, two minutes each. At the end it shows a score and a result code to copy. Similar to matrix reasoning tests such as Raven's matrices.">
+<style>
+/* One palette in both themes: the greys of the puzzles must look the same to everyone. */
+:root{color-scheme:light;--ink:#141414;--soft:#55554f;--line:#141414;--stone:#dcdcd7;--mark:#ffe600}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 "Hanken Grotesk","Segoe UI",system-ui,Helvetica,Arial,sans-serif;overflow-x:clip}
+main{max-width:1160px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 16px}
+h2{font-size:24px;line-height:1.2;font-weight:600;margin:0 0 8px}
+p{margin:0 0 14px;max-width:62ch}
+ul{margin:0 0 20px;padding-left:20px;max-width:62ch}li{margin-bottom:6px}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+.act{min-height:48px;padding:0 24px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-weight:600}
+.act:disabled{background:#fff;color:#8b8b85;border-color:#b9b9b3;cursor:default}
+.act.plain{background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:48px;align-items:center}
+.stone{background:var(--stone);padding:28px}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+.top p{margin:0;color:var(--soft)}#left{color:var(--ink);font-weight:600}
+.puzzle{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.answers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.cell{display:block;aspect-ratio:1;background:#fff var(--sheet) no-repeat;background-size:400% 400%;border:1px solid var(--line)}
+.ask{display:grid;place-items:center;background:#fff;font-size:48px;font-weight:600}
+.pick{padding:0;border:0;background:none;text-align:center;font-size:15px}
+.pick .cell{outline:0 solid var(--mark);margin-bottom:12px}
+.pick:hover .cell{outline-width:3px;outline-color:#b9b9b3}
+.pick[aria-pressed=true] .cell{outline:7px solid var(--mark);box-shadow:0 0 0 9px var(--ink)}
+.pick[aria-pressed=true]{font-weight:700}
+.pick.right .cell{outline:7px solid var(--mark);box-shadow:0 0 0 9px var(--ink)}
+.pick:disabled{cursor:default;color:var(--ink)}
+.under{margin-top:24px}
+#why{background:var(--stone);padding:16px 20px;margin-top:20px;max-width:none}
+#why p:last-child{margin:0}
+label{display:block;font-weight:600;margin-bottom:18px;max-width:520px}
+select,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-weight:400;font-size:16px;color:inherit;background:#fff;border:2px solid var(--ink);border-radius:0;padding:10px;min-height:48px}
+#code{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;height:150px;max-width:720px}
+.small{font-size:14px;color:var(--soft)}
+@media(max-width:860px){.intro,.puzzle{grid-template-columns:minmax(0,1fr);gap:24px}.puzzle .grid{max-width:420px;width:100%;margin:0 auto}main{padding:16px 16px 40px}.answers{gap:18px 14px}.pick[aria-pressed=true] .cell,.pick.right .cell{outline-width:4px;box-shadow:0 0 0 6px var(--ink)}}
+</style>
+</head>
+<body>
+<main>
+  <section id="intro" class="intro">
+    <div>
+      <h1>Pattern puzzles</h1>
+      <p>In every puzzle, one panel of a 3×3 grid is missing. Choose the one of eight panels that completes the pattern.</p>
+      <ul>
+        <li>3 practice puzzles with explanations, then 20 puzzles. This takes about 20 to 30 minutes.</li>
+        <li>You have up to 2 minutes for each puzzle, and you cannot go back.</li>
+        <li>The rule can run along the rows, down the columns, diagonally or across the whole grid.</li>
+        <li>Shape, size, shade, line thickness, position, direction and mirror image can all matter. Some changes may be there only to distract you.</li>
+        <li>Some puzzles are very hard. If you have no idea, press “I don’t know” and go on.</li>
+      </ul>
+      <p>Please work alone, without notes, on a computer or tablet if you can. The page does not ask for your name. It records your answers and how long each one took, and sends nothing: at the end you get a result code to pass on yourself. You can stop at any time.</p>
+      <button class="act" id="begin">Start practice</button>
+    </div>
+    <div class="stone"><div class="grid" id="sample" role="img" aria-label="An example puzzle: a 3 by 3 grid of grey shapes with the last panel missing"></div></div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="top"><h2 id="count" tabindex="-1"></h2><p id="left" role="status"></p></div>
+    <div class="puzzle">
+      <div class="grid" id="grid" role="img" aria-label="The puzzle: a 3 by 3 grid of panels with the last one missing"></div>
+      <div class="answers" id="answers"></div>
+    </div>
+    <div class="row under"><button class="act" id="next" disabled>Next</button><button class="act plain" id="skip">I don’t know</button><span class="small">You can also press 1 to 8, then Enter.</span></div>
+    <div id="why" role="status" hidden></div>
+  </section>
+
+  <section id="ready" hidden>
+    <h1>Practice is over</h1>
+    <p>Now come the 20 puzzles. You will not be told whether an answer was right, and the 2 minutes start as soon as each puzzle appears.</p>
+    <button class="act" id="go">Start the test</button>
+  </section>
+
+  <section id="about" hidden>
+    <h1>Last questions</h1>
+    <p>All of these are optional.</p>
+    <label>Your age <select id="age"><option value="">Prefer not to say</option><option>under 18</option><option>18–24</option><option>25–34</option><option>35–49</option><option>50 or older</option></select></label>
+    <label>Highest education, finished or in progress <select id="edu"><option value="">Prefer not to say</option><option>primary or secondary school</option><option>bachelor’s degree</option><option>master’s degree or higher</option><option>other</option></select></label>
+    <label>Have you done puzzles like these before? <select id="before"><option value="">Prefer not to say</option><option>never</option><option>once or twice</option><option>many times</option></select></label>
+    <label>Did any puzzle seem unfair or unclear? <textarea id="note" maxlength="400" rows="3"></textarea></label>
+    <button class="act" id="finish">Show my result</button>
+  </section>
+
+  <section id="done" hidden>
+    <h1 id="score"></h1>
+    <p id="detail"></p>
+    <h2>Pass on your result</h2>
+    <p>Copy this code and send it to the person who gave you the test. Without it, your answers are not counted.</p>
+    <textarea id="code" readonly aria-label="Result code"></textarea>
+    <div class="row under"><button class="act" id="copy">Copy the code</button><button class="act plain" id="save" hidden>Save as a file</button><span id="copied" role="status"></span></div>
+    <p class="under small">Six of the 20 puzzles come from Matzen et al. (2010), “Recreating Raven’s”, Behavior Research Methods 42(2), 525–541.</p>
+    <button class="act plain" id="again">Start again for another person</button>
+  </section>
+</main>
+<script>
+{
+const DATA = /*DATA*/null;
+// DATA.puzzles: id -> {y: right answer 1-8, sheet: 4x4 image (8 grid panels, then 8 answers), known: from the published set}
+// DATA.practice: [{id, why}], DATA.forms: {A: [ids], ...}
+const LIMIT = 120000, KEY = 'pattern-puzzles-' + DATA.version;
+const $ = id => document.getElementById(id);
+const SECTIONS = ['intro', 'play', 'ready', 'about', 'done'];
+let S;  // stage: intro | practice | ready | test | about | done
+
+const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function fresh() {
+  const names = Object.keys(DATA.forms), asked = location.hash.slice(1).toUpperCase();
+  const form = names.includes(asked) ? asked : names[Math.floor(Math.random() * names.length)];
+  return {stage: 'intro', version: DATA.version, form, person: Math.random().toString(36).slice(2, 10).padEnd(8, '0'), order: shuffled(DATA.forms[form]),
+          pos: 0, choice: 0, shown: false, t0: 0, started: '', items: [], practice: [], about: {}};
+}
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function kept() { try { const d = JSON.parse(localStorage.getItem(KEY)); return d && d.version === DATA.version ? d : null; } catch (e) { return null; } }
+
+const cell = (n, tag = 'span') => { const c = document.createElement(tag); c.className = 'cell'; c.style.backgroundPosition = (n % 4) * 100 / 3 + '% ' + Math.floor(n / 4) * 100 / 3 + '%'; return c; };
+function drawGrid(box, id) {
+  box.style.setProperty('--sheet', `url(${DATA.puzzles[id].sheet})`);
+  const ask = document.createElement('span'); ask.className = 'cell ask'; ask.style.backgroundImage = 'none'; ask.textContent = '?';
+  box.replaceChildren(...Array.from({length: 8}, (_, n) => cell(n)), ask);
+}
+const current = () => S.stage === 'practice' ? DATA.practice[S.pos].id : S.order[S.pos];
+
+function show() {
+  const section = S.stage === 'practice' || S.stage === 'test' ? 'play' : S.stage;
+  for (const s of SECTIONS) $(s).hidden = s !== section;
+  if (section === 'play') drawPuzzle();
+  if (section === 'done') drawResult();
+  if (section === 'about') for (const f of ['age', 'edu', 'before', 'note']) $(f).value = S.about[f] || '';
+}
+function drawPuzzle() {
+  const id = current(), test = S.stage === 'test';
+  $('count').textContent = test ? `Puzzle ${S.pos + 1} of ${S.order.length}` : `Practice ${S.pos + 1} of ${DATA.practice.length}`;
+  drawGrid($('grid'), id);
+  $('answers').style.setProperty('--sheet', `url(${DATA.puzzles[id].sheet})`);
+  $('answers').replaceChildren(...Array.from({length: 8}, (_, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pick'; b.setAttribute('aria-label', 'Answer ' + (k + 1));
+    b.append(cell(8 + k), String(k + 1)); b.onclick = () => pick(k + 1);
+    return b;
+  }));
+  mark(); tick();
+}
+function mark() {
+  const right = DATA.puzzles[current()].y, buttons = [...$('answers').children];
+  buttons.forEach((b, k) => { b.setAttribute('aria-pressed', !S.shown && S.choice === k + 1); b.disabled = S.shown; b.classList.toggle('right', S.shown && k + 1 === right); });
+  $('next').disabled = !S.shown && !S.choice;
+  $('next').textContent = S.stage === 'practice' && !S.shown ? 'Check' : 'Next';
+  $('skip').hidden = S.shown;
+  $('why').hidden = !S.shown;
+  if (S.shown) {
+    const head = document.createElement('p'), text = document.createElement('p');
+    head.textContent = S.choice === right ? `Yes, ${right} is right.` : S.choice ? `Not this time: you chose ${S.choice}, and ${right} is right.` : `The right answer is ${right}.`;
+    head.style.fontWeight = 600; text.textContent = DATA.practice[S.pos].why;
+    $('why').replaceChildren(head, text);
+  }
+}
+function pick(k) { if (!S.shown) { S.choice = k; keep(); mark(); } }
+function open(stage, pos) { S.stage = stage; S.pos = pos; S.choice = 0; S.shown = false; S.t0 = Date.now(); keep(); show(); scrollTo(0, 0); if (stage === 'practice' || stage === 'test') $('count').focus({preventScroll: true}); }
+
+// result: 1-8 chosen, 0 "I don't know", -1 time ran out
+function answer(result) {
+  if (S.stage === 'practice') {
+    if (!S.shown) { S.choice = Math.max(result, 0); S.shown = true; S.practice.push([current(), result]); keep(); mark(); $('next').focus(); return; }
+    return S.pos + 1 < DATA.practice.length ? open('practice', S.pos + 1) : open('ready', 0);
+  }
+  S.items.push([current(), result, Math.min(Date.now() - S.t0, LIMIT)]);
+  S.pos + 1 < S.order.length ? open('test', S.pos + 1) : open('about', 0);
+}
+function tick() {
+  if (S.stage !== 'test') { $('left').textContent = ''; return; }
+  const left = Math.ceil((LIMIT - (Date.now() - S.t0)) / 1000);
+  if (left <= 0) { answer(S.choice || -1); return; }  // a panel that was marked counts as the answer
+  const text = left <= 10 ? 'A few seconds left' : left <= 30 ? '30 seconds left' : '';
+  if ($('left').textContent !== text) $('left').textContent = text;
+}
+function result() {
+  return JSON.stringify({test: 'pattern-puzzles', version: S.version, form: S.form, person: S.person, day: S.started, practice: S.practice, items: S.items, about: S.about});
+}
+function drawResult() {
+  const hit = ([id, r]) => r === DATA.puzzles[id].y, known = S.items.filter(([id]) => DATA.puzzles[id].known), ours = S.items.filter(([id]) => !DATA.puzzles[id].known);
+  $('score').textContent = `${S.items.filter(hit).length} of ${S.items.length} right`;
+  $('detail').textContent = `${ours.filter(hit).length} of ${ours.length} new puzzles, and ${known.filter(hit).length} of ${known.length} puzzles from an earlier study with students. Guessing alone would give 2 or 3 of 20.`;
+  $('code').value = result(); $('copied').textContent = '';
+  $('save').hidden = 'claude' in window || window !== window.top;  // the hosted page runs in a frame that blocks downloads
+}
+
+function boot(d) {
+  S = d && d.stage && d.version === DATA.version ? d : kept() || fresh();
+  drawGrid($('sample'), DATA.practice[0].id);
+  $('begin').onclick = () => open('practice', 0);
+  $('go').onclick = () => { const n = new Date(); S.started = [n.getFullYear(), String(n.getMonth() + 1).padStart(2, '0'), String(n.getDate()).padStart(2, '0')].join('-'); open('test', 0); };
+  $('next').onclick = () => answer(S.choice);
+  $('skip').onclick = () => answer(0);
+  for (const f of ['age', 'edu', 'before', 'note']) $(f).oninput = e => { S.about[f] = e.target.value; keep(); };
+  $('finish').onclick = () => open('done', 0);
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('code').value); $('copied').textContent = 'Copied'; }
+    catch (e) { $('code').focus(); $('code').select(); $('copied').textContent = 'Press Ctrl+C (or ⌘C) to copy the marked code'; }
+  };
+  $('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([result()], {type: 'application/json'})); a.download = `pattern-puzzles-${S.person}.json`; a.click(); };
+  $('again').onclick = () => { S = fresh(); keep(); show(); scrollTo(0, 0); };
+  addEventListener('keydown', e => {
+    if ($('play').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key >= '1' && e.key <= '8') pick(+e.key);
+    else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && !$('next').disabled) { e.preventDefault(); answer(S.choice); }
+    else if (e.key === 'Enter' && e.target.classList?.contains('pick') && S.choice) { e.preventDefault(); answer(S.choice); }
+  });
+  setInterval(tick, 500);
+  show();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script>
+</body>
+</html>

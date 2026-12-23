@@ -472,7 +472,7 @@ are untouched except where marked.
       Distribute and Arithmetic lose 3 and 5 points exact. At 600 puzzles 92.1 (79.2) against 95.1 (82.2): Arithmetic
       loses 14 points exact and Distribute gains 5.
     - Conflicting, v and 10 − v given the same input code: 46.6 (13.4) at 6000 and 39.7 (14.0) at 600. 50–53% of
-      attribute values are exact, just under the 54–56 ceiling the count gives.
+      attribute values are exact, under the ceilings of 62.9 (type) and 64.3 (size, colour; corrected 2026-12-23).
     - So the three kinds of symmetry (F 21) behave as the classification says: a data symmetry is free, an out-of-support
       one costs little, a conflicting one sets a ceiling that more data does not lift.
 

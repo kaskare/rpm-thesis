@@ -622,3 +622,28 @@ results at 100 and 300 puzzles look like it. Suggested: "… a training set smal
 critical size below which memorising stays the cheaper solution (Varma et al. 2023), many updates, decoupled weight
 decay, and possibly larger initial weights (Liu et al. 2023)." Optional: cite Loshchilov and Hutter's AdamW paper
 for "decoupled weight decay"; it is not in `references.bib` and was not checked.
+
+## Section 2.1, other tests of abstract visual reasoning (2026-12-23)
+
+- **Małkiński and Mańdziuk (2023)**, **Nie et al. (2020)**, **Chollet et al. (2025)**: **checked** in the full text on arXiv.
+- **Fleuret et al. (2011)**, **Hill et al. (2019)**: **checked** against the abstract only.
+- **ARC Prize Foundation (2026)**: 95.8% is the best model on the semi-private set of ARC-AGI-2 in the leaderboard's data file on 23 December 2026. It changes often: check it again before
+  submission.
+- **Hernández-Orallo et al. (2016)**: bibliographic data from Crossref; "about thirty computer models, from the 1960s" is in the authors' extended abstract (IJCAI 2017), the
+  article itself was not read.
+- **Chollet (2019)** on ARC: every task unique, 3.3 demonstrations on average, the output grid is constructed from scratch (pp. 46–47).
+- The odd-one-out row describes the version in Małkiński and Mańdziuk (2023), 2.3. No claim is made on which subtests a particular IQ battery contains, because no such source was read.
+
+## Section 2.5, language models (2026-12-23)
+
+- **Hersche et al. (2024a)**, Tables V and VI, and **Camposampiero et al. (2025)**, Tables 1 and 2: **checked** in the full text on arXiv; every number of the new table. Llama-3 and GPT-4 with 21
+  prompts per puzzle, o3-mini and R1 with one. o3-mini with uncertainty: medium effort, 81.0 to 17.0. Affiliations: IBM Research – Zurich and ETH Zurich.
+- **Tehlár (2025)**: **checked** in the PDF. NVSA 87.73 / 85.95 (3_comp / 4_comp), SRAN 60.83 / 61.85 (Section 4.5). GPT-4o 15.52 (Raven Fused) and 15.38 (Segmented), fine-tuned 10.00 to 28.40 on
+  the two (Tables 4.7, 4.8), after recovering answers from the wrong format; unreadable answers are left out of his accuracy. Test sets of 10 to 50 puzzles, 10 repetitions.
+- **Left out on purpose:** his Mensa result, because the table says 55.56 and the discussion 50.56, on three puzzles per level. The errors in `llm/TEHLAR_AUDIT.md` concern the code of his
+  later Pixtral experiment, which is not in the thesis; the code of the GPT-4o runs could not be checked.
+
+## Section 2.2, the survey of graph neural networks (2026-12-23)
+
+- **Wu et al. (2021)**, source [4] of the assignment: **checked**. Taxonomy in Section III.A, equivariance in V.D (arXiv 1901.00596v4). The assignment gives the year 2020 (online version); the
+  journal issue is January 2021 (Crossref). Not to be confused with Wu et al. (2020), the Scattering Compositional Learner.

@@ -38,6 +38,10 @@ CITES = {
     ("Bronstein et al.", "2021"): "bronstein2021geometric", ("Camposampiero et al.", "2024"): "camposampiero2024towards",
     ("Camposampiero et al.", "2025"): "camposampiero2025iravenx",
     ("Carpenter et al.", "1990"): "carpenter1990what", ("Chollet", "2019"): "chollet2019measure",
+    ("Chollet et al.", "2025"): "chollet2025arcagi2", ("Fleuret et al.", "2011"): "fleuret2011comparing",
+    ("Hernández-Orallo et al.", "2016"): "hernandezorallo2016computer", ("Hill et al.", "2019"): "hill2019learning",
+    ("Małkiński and Mańdziuk", "2023"): "malkinski2023review", ("Nie et al.", "2020"): "nie2020bongard",
+    ("ARC Prize Foundation", "2026"): "arcprize2026leaderboard",
     ("Cohen and Welling", "2016"): "cohen2016group", ("Elesedy and Zaidi", "2021"): "elesedy2021provably",
     ("Finzi et al.", "2021"): "finzi2021residual", ("Gallier", "2011"): "gallier2011geometric",
     ("Geirhos et al.", "2020"): "geirhos2020shortcut", ("Hersche et al.", "2023"): "hersche2023neuro",
@@ -53,18 +57,18 @@ CITES = {
     ("Reem", "2017"): "reem2017remarks", ("Sannai et al.", "2021"): "sannai2021improved",
     ("Sokolić et al.", "2017"): "sokolic2017generalization", ("Spratley et al.", "2020"): "spratley2020closer",
     ("Stevens", "1946"): "stevens1946theory", ("Sutton", "2019"): "sutton2019bitter",
-    ("Tahmasebi and Jegelka", "2023"): "tahmasebi2023exact", ("Trask et al.", "2018"): "trask2018neural",
+    ("Tahmasebi and Jegelka", "2023"): "tahmasebi2023exact", ("Tehlár", "2025"): "tehlar2025solving", ("Trask et al.", "2018"): "trask2018neural",
     ("Varma et al.", "2023"): "varma2023explaining", ("Wang et al.", "2020"): "wang2020abstract",
     ("Wang et al.", "2022"): "wang2022approximately", ("Wang et al.", "2023a"): "wang2023general",
     ("Wang et al.", "2023b"): "wang2023surprising", ("Wolpert", "1996"): "wolpert1996lack",
-    ("Wu et al.", "2020"): "wu2020scattering", ("Xu et al.", "2020"): "xu2020what", ("Xu et al.", "2021"): "xu2021how",
+    ("Wu et al.", "2020"): "wu2020scattering", ("Wu et al.", "2021"): "wu2021comprehensive", ("Xu et al.", "2020"): "xu2020what", ("Xu et al.", "2021"): "xu2021how",
     ("Yun et al.", "2020"): "yun2020transformers", ("Zaheer et al.", "2017"): "zaheer2017deep", ("Zhang et al.", "2019a"): "zhang2019raven",
     ("Zhang et al.", "2019b"): "zhang2019learning", ("Zhang et al.", "2021"): "zhang2021abstract",
     ("Zhang et al.", "2022"): "zhang2022learning", ("Zhou et al.", "2020"): "zhou2020graph",
     ("Zhuo and Kankanhalli", "2020"): "zhuo2020solving", ("Šourek et al.", "2018"): "sourek2018lifted",
     ("Šourek et al.", "2021"): "sourek2021beyond",
 }
-NAME = r"[A-ZŠŁ][\w'\-]+(?: (?:and|&) [A-ZŠŁ][\w\-]+| et al\.)?"
+NAME = r"(?:ARC Prize Foundation|[A-ZŠŁ][\w'\-]+(?: (?:and|&) [A-ZŠŁ][\w\-]+| et al\.)?)"
 EXTRA = r"(?:Section|Sections|Theorem|Lemma|Table|Proposition|Chapter|Definition|p\.|pp\.)[^;)]*"
 POST = {}  # exact replacements in the LaTeX output, per chapter file: the places the converter cannot know
 FIGS = {}            # "2.1" -> "iraven_puzzle", filled from the image lines before conversion
@@ -116,14 +120,14 @@ def refs(s, P):
     s = re.sub(r"\b(Chapters?) (\d+(?:(?:, | and | to |–)\d+)*)(?![\d.]*\d)", chaps, s)
 
     def figs(m):
-        nums = re.findall(r"(?:[A-G]|\d+)\.\d+", m.group(2))
+        nums = re.findall(r"(?:[A-H]|\d+)\.\d+", m.group(2))
         out = m.group(2)
         for n in nums:
             out = out.replace(n, P(rf"\ref{{fig:{FIGS.get(n, n)}}}"), 1)
         return m.group(1) + P("~") + out
-    s = re.sub(r"\b(Figures?) ((?:[A-G]|\d+)\.\d+(?: and (?:[A-G]|\d+)\.\d+)?)", figs, s)
-    s = re.sub(r"\bAppendix ([A-G])\.(\d+)\b", lambda m: P("Appendix~") + P(rf"\ref{{sec:{m.group(1)}.{m.group(2)}}}"), s)
-    s = re.sub(r"\bAppendix ([A-G])\b", lambda m: P("Appendix~") + P(rf"\ref{{app:{m.group(1)}}}"), s)
+    s = re.sub(r"\b(Figures?) ((?:[A-H]|\d+)\.\d+(?: and (?:[A-H]|\d+)\.\d+)?)", figs, s)
+    s = re.sub(r"\bAppendix ([A-H])\.(\d+)\b", lambda m: P("Appendix~") + P(rf"\ref{{sec:{m.group(1)}.{m.group(2)}}}"), s)
+    s = re.sub(r"\bAppendix ([A-H])\b", lambda m: P("Appendix~") + P(rf"\ref{{app:{m.group(1)}}}"), s)
     return s
 
 
@@ -320,7 +324,7 @@ def listing(lines):
 
 
 def figure(line):
-    m = re.match(r"!\[\*\*Figure ((?:[A-G]|\d+)\.\d+)\.\*\* (.*)\]\(\.\./figures/([\w\-]+)\.png\)\s*$", line)
+    m = re.match(r"!\[\*\*Figure ((?:[A-H]|\d+)\.\d+)\.\*\* (.*)\]\(\.\./figures/([\w\-]+)\.png\)\s*$", line)
     num, cap, name = m.groups()
     short = cap.split(". ", 1)[0].rstrip(".")
     cap_cmd = rf"\caption[{{{inline(short)}}}]{{{inline(cap)}}}" if ". " in cap else rf"\caption{{{inline(cap)}}}"
@@ -334,10 +338,10 @@ def heading(line, appendix):
     m = re.match(r"Chapter (\d+)\. (.*)", text)
     if m:
         return [rf"\chapter{{{inline(m.group(2))}}}\label{{ch:{m.group(1)}}}", ""]
-    m = re.match(r"Appendix ([A-G])\. (.*)", text)
+    m = re.match(r"Appendix ([A-H])\. (.*)", text)
     if m:
         return [rf"\chapter{{{inline(m.group(2))}}}\label{{app:{m.group(1)}}}", ""]
-    m = re.match(r"([A-G]|\d+)((?:\.\d+)+) (.*)", text)
+    m = re.match(r"([A-H]|\d+)((?:\.\d+)+) (.*)", text)
     if m:
         num = m.group(1) + m.group(2)
         cmd = {1: "section", 2: "subsection", 3: "subsubsection"}[num.count(".")]
@@ -446,7 +450,7 @@ def main():
     files = {}
     srcs = {n: open(os.path.join(SRC, n + ".md"), encoding="utf-8").read() for n in CHAPTERS + ["appendices"]}
     for s in srcs.values():
-        for num, name in re.findall(r"!\[\*\*Figure ((?:[A-G]|\d+)\.\d+)\.\*\*.*?\]\(\.\./figures/([\w\-]+)\.png\)", s):
+        for num, name in re.findall(r"!\[\*\*Figure ((?:[A-H]|\d+)\.\d+)\.\*\*.*?\]\(\.\./figures/([\w\-]+)\.png\)", s):
             FIGS[num] = name
     intro = srcs["abstract_introduction"]
     a = intro.index("## Abstract")

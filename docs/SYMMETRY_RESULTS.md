@@ -275,7 +275,7 @@ the length; one rule per seed still decays (RESULTS §16).
 
   The out-of-support tie costs little at 6000 puzzles: Distribute and Arithmetic lose 3 and 5 points exact. At 600 it
   costs 3 points matched, all on Arithmetic (62.4 against 76.2 exact). The conflicting fold sits
-  just under the ceiling the count predicts (50–53% of attribute values exact against 54–56), and more data barely
+  10 to 14 points under the ceilings (50–53% of attribute values exact against 62.9 for type and 64.3 for size and colour; corrected 2026-12-23), and more data barely
   moves it.
 
 Limits of this evidence: nearly every row is one seed (the rule twins, the scaling kernel, the rule gate and the step-reading runs at 100 and 600 puzzles have three), and the value-axis rows have rules given, so they compare only

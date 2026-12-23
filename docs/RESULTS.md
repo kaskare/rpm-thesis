@@ -1,6 +1,6 @@
 # Results tables
 
-Every result that still holds, in one place (last updated 2026-12-06: small to large by recursion, §16, with row recursion v2 and the no-average facet comparison; 2026-12-03:
+Every result that still holds, in one place (last updated 2026-12-23: the checks of I-RAVEN-IQ v2 and v2.1, §19; 2026-12-06: small to large by recursion, §16, with row recursion v2 and the no-average facet comparison; 2026-12-03:
 the MLP in Learn-VRF's setup, §1 and §4; 2026-12-02: three seeds of the main tables, plan §4d item 3,
 §1, §3, §4, §5, §14, the learning curves, the held-out pair and the test pass of every new main-table checkpoint; 2026-11-29: the facet model with values as constants, with and
 without `plus`, also scored on values 0–100 and 0–1000, §1, §5, §9 and §15; 2026-11-25: the 8 torch runs with the schedule bug, rerun with the fix, §1, §3 and §7; 2026-11-24: the
@@ -635,6 +635,8 @@ Arithmetic). The torch models on the same score, with the occupancy given: GNN B
 | attribute GNN B | **84.1** | 89.4 | 88.0 | 85.1 |
 | attribute GNN B, seeds 0–2 (2026-12-02) | **84.7 ± 0.6** | 87.4 ± 1.8 | 86.3 ± 2.6 | 85.5 ± 0.7 |
 | attribute GNN A | 42.3 | 85.9 | 84.2 | 84.6 |
+| attribute GNN A, seeds 0–2 (2026-12-23) | **35.4 ± 8.5** (42.3 / 26.0 / 38.0) | 86.2 ± 0.4 | – | – |
+| facet with attribute labels, seeds 0–2 (2026-12-23) | **61.8 ± 6.8** (65.5 / 53.9 / 65.9) | 88.9 ± 0.4 | – | 86.5 ± 0.3 |
 | ViT, rows 1 ↔ 2 built in, width 224 | 23.6 | 65.3 | 86.9 | 73.9 |
 | object GNN | 20.6 | 83.2 | 81.2 | 75.7 |
 | MLP | 19.7 | 68.0 | 73.6 | 66.0 |
@@ -693,14 +695,14 @@ Constant / Progression / Distribute / Arithmetic.
 |---|---|---|---|---|
 | none (plain, named columns) | – | – | 99.2 (92.7); per rule 99.6 / 99.5 / 99.3 / 95.0 | 95.1 (82.2); per rule 99.6 / 99.3 / 89.2 / 76.2 |
 | columns 1 ↔ 2 tied (`--columns tie12`) | out of support: the swap breaks Progression rows | no ceiling; at most a data cost | 98.6 (95.1); per rule 99.6 / 100.0 / 96.3 / 89.9 | 92.1 (79.2); per rule 99.6 / 99.5 / 94.7 / 62.4 |
-| v ↔ 10 − v in the input (`--fold-values`) | conflicting: the reflected puzzle is valid with another answer | Constant / Progression / Distribute exact at most 54.4 / 56.0 / 55.0; Arithmetic no forced cap | 46.6 (13.4); per attribute 52 / 53 / 50 | 39.7 (14.0); per attribute 57 / 52 / 49 |
+| v ↔ 10 − v in the input (`--fold-values`) | conflicting: the reflected puzzle is valid with another answer | recorded before the runs: Constant / Progression / Distribute at most 54.4 / 56.0 / 55.0, Arithmetic no cap. **Wrong count, corrected 2026-12-23:** 60.0 / 74.1 / 54.5 / 68.6, so type 62.9, size and colour 64.3 (`analysis/fold_ceilings.py`) | 46.6 (13.4); per attribute 52 / 53 / 50 | 39.7 (14.0); per attribute 57 / 52 / 49 |
 
 - **Out of support costs little at full data, more at 600 puzzles.** Tying columns 1 and 2 keeps 98.6 matched at 6000
   puzzles; Distribute and Arithmetic lose 3 and 5 points exact. No ceiling, as predicted. At 600 puzzles it costs 3 points
   matched (92.1 against 95.1), all of it on Arithmetic (62.4 against 76.2 exact), while Distribute gains (94.7 against 89.2):
   Distribute does not care about column order, Arithmetic's operands do.
 - **Conflicting caps the model where the count says.** Folding v and 10 − v leaves 50–53% of attribute values exact (type,
-  size, colour, all rules pooled), just under the 54–56 ceiling the count gives Constant, Progression and Distribute. More
+  size, colour, all rules pooled), 10 to 14 points under the corrected ceilings (62.9 for type, 64.3 for size and colour). More
   data barely moves it (600 → 6000: 39.7 → 46.6 matched, 14.0 → 13.4 exact). Per attribute is the bench's decoding, which picks one side of
   the reflected pair. `facet_rule_eval.py`'s per-rule exact sums the thermometer bits instead, which lands between v and
   10 − v when the model hedges, so its per-rule numbers for these runs (Constant 17.9, Progression 36.3) understate and are
@@ -1208,7 +1210,7 @@ checkpoints; each now has `<ckpt>/test.json`, and its test pass is spent. Jobs 1
 | v ↔ 10 − v folded | 46.6 (13.4) / 39.7 (14.0) | 47.1 (14.2) / 42.8 (16.6) |
 
 The largest move is copy links on 3×10 0–50, 1.3 points down in matched (97.8 to 96.5) and 0.9 up in exact; every other
-cell moves by at most 1.1 matched, except the folded control at 600 puzzles (+3.1, still at its cap).
+cell moves by at most 1.1 matched, except the folded control at 600 puzzles (+3.1).
 
 Exact value per rule on 3×10, 0–50, three seeds (Constant / Progression / Distribute / Arithmetic), unseen as in §7 → test:
 - named columns: 95.8 / 86.0 / 11.3 / 20.7 → 96.3 ± 1.1 / 85.2 ± 6.1 / 10.5 ± 1.4 / 20.9 ± 0.5;
@@ -1497,7 +1499,15 @@ the sample sd):
 GNN B with the same recipe: 97.9 (45.5) and 98.2 (56.5), unchanged under the row exchange. So the 9.2-point lead of GNN A over GNN B
 (95.0 against 85.8, seed 0, regularised) came from the training settings, and the shortcut is there with and without them.
 
-**The facet model with attribute labels on the held-out pair:** *running* (jobs 12259546–51).
+**The facet model with attribute labels on the held-out pair** (jobs 12259546–51, read 2026-12-23; 3 seeds, unseen puzzles): exact size
+61.8 ± 6.8 held out against 88.9 ± 0.4 with the pair in training (3,000 per layout); the symmetric facet model has 88.6 ± 1.0 and
+89.1 ± 0.7. Matched on the 2,368 puzzles with the pair: 91.7 ± 1.6 against 97.9 ± 0.3. So inside one architecture the labels cost
+27 points exact and 6 matched on the unseen pair, and nothing in distribution. Predicted: reference within 2 points of 89.1, held out
+35 to 65 exact and 85 to 94 matched; met on average, seeds 0 and 2 lie just above 65 (65.5, 65.9).
+
+**GNN A on the held-out pair, seeds 1 and 2** (jobs 12260376–77): with seed 0, 35.4 ± 8.5 exact on size and 86.7 ± 3.4 matched
+(89.5 / 83.0 / 87.8). Predicted 25 to 60 exact (met) and 86 to 93 matched (seed 1 falls below).
+In the thesis since 23 December: 6.4, 6.8, 8.3, 8.6, G.4 and Figure 6.2. GNN A with the pair in training (3,000 per layout), seeds 0–2: 86.2 ± 0.4 exact on size.
 
 ---
 
@@ -1511,3 +1521,86 @@ Three fast zero-training diagnostics run on saved checkpoints and data to resolv
    - At 6,000 puzzles: plain `facet_iravenx_n3_m10` **95.0%** total (`+` **92.9%**, `-` **96.9%**); tied `wrongsym_n3_m10_tie12` **89.9%** total (`+` **89.5%**, `-` **89.3%**).
    - Post-fix `test.json` exacts (`8000–9999`, 2,000 puzzles): plain `99.6% / 97.7%` (6,000) and `95.7% / 82.6%` (600); `tie12` `98.9% / 94.3%` (6,000) and `92.6% / 78.4%` (600); `fold` (`6,000`) `47.2% / 14.3%` with `round(sum)` per-rule exact **21.1% Constant, 40.4% Progression, 9.3% Distribute, 25.8% Arithmetic**.
 3. **Cross-row value-overlap audit on `sum` (Sections 3.6.3, 7.4).** On `data/iravenx_twins/sum/`, `P(delta | d3)` is strictly uniform across valid offsets; preferring valid sum offsets appearing in rows 1–2 scores **4.8%** on unseen (507 rows) and **6.7%** on test (1,014 rows), below the 7.92% modal offset ceiling (binomial SE on 507 rows: **1.20** percentage points, so 9.7% is +1.48 SE).
+
+---
+
+## 19. I-RAVEN-IQ v2 and v2.1: do the candidates test the rule? (2026-12-23)
+
+Properties of the datasets first, one solver at the end. v2.1 is the cleaned version of 23 December, 15:35; the first v2.1 was replaced. 42,400 puzzles each (3,000 / 300 / 1,000 / 1,000 per constellation), test split unless noted;
+`analysis/verify_iraven_iq_v2.py --name <dataset>` (v2.1: job 12263675), background in `docs/NOTES_2026-12-23.md`.
+
+| check | v2 | v2.1 |
+|---|---|---|
+| puzzles with exactly one valid candidate, also transposed | 100% | 100% |
+| contexts with exactly one answer before the candidates are seen, single-direction / split / boolean (unseen) | 84 / 85 / 90% | **100%**, all rule types |
+| duplicate contexts, also up to transposing and flipping | 0 (not checked for flips) | 0 |
+| row-column split, solvable along one line direction | 65.0% | **0%** |
+| row-column joint, solvable along one line direction | 3.8% | **0%** |
+| coupled rules, solvable along one line direction | 24.0% | **0%** |
+| global symmetry: the answer is the first panel under half turn / horizontal flip / vertical flip | 100 / 0 / 0% | **33.0 / 33.5 / 33.5%** |
+| multi-actor: two actors meet in the answer panel | 15.6% | **50.1%** |
+| puzzles per rule type, fewest and most | 429, 1,396 | **1,141, 1,145** |
+| the candidates differ in size / in colour | 5.7 / 10.2% | 41.3 / 43.1% |
+| closest pair of candidate images at 80×80, RMSE (unseen and test); puzzles below 3.5 | 2.72; 4 | 3.66; 0 |
+
+Learned probes that know no rule (`analysis/iq_v2_shortcuts.py`, gradient-boosted trees trained on train, scored on unseen, chance 12.5%):
+
+| what the trees see | v2 | v2.1 |
+|---|---|---|
+| the eight candidates alone (8,000 puzzles) | 14.6 | **13.1** |
+| the two values of an attribute and how many context panels hold each (6,571 / 5,857) | 42.2 | 37.0 |
+| the same and which panel holds which value | 61.3 | 57.8 |
+
+- The standard error of the first row is 0.4 points, so v2.1 is close to chance and may not be exactly at it. The size attribute alone gave the
+  right value in 83.7% of v2's cases where it differed (chance 50).
+- The last two rows leave out multi-actor and stroke puzzles. They are baselines and not only shortcuts, since a rule does fix how often a value occurs.
+
+**Vision and fixed rules on v2.1** (2026-12-23, job 12263760; `analysis/rule_solver_iq_v2_1.py`, results in `experiments/iq_v2_rules/`). A recognizer (SlotViT, one seed,
+job 12263687) reads the objects from the images, and a solver that is given all rules of the generator computes the answer; nothing in the solver is learned. When no
+rule explains the readings, it repairs the least certain ones. 8,000 test puzzles, scored once, matched %:
+
+| training puzzles per layout (recognizer only) | panels read right | test | test without repair | unseen | without an answer (test) | weakest rule type (test) |
+|---|---|---|---|---|---|---|
+| 300 | 99.49 | **97.4** | 95.7 | 97.4 | 2.5 | multi-actor 92.0 |
+| 1,000 | 99.98 | **99.8** | 99.7 | 99.8 | 0.2 | stroke overlay 99.6 |
+| 3,000 | 100.00 (rounded) | **99.98** | 99.94 | 99.95 | 0.03 | coupled, stroke overlay 99.9 |
+| perfect symbols | 100 | 100 | 100 | 100 | 0 | by construction |
+
+- Predicted before the job: at least 99.0 on test at 1,000, 93 to 98 at 300, repair worth less than one point at 1,000. All three met (99.8, 97.4, 0.1).
+- Almost every error is a puzzle without an answer, not a wrong answer: 0.2 of the 0.2 points lost at 1,000 and 2.5 of the 2.6 at 300.
+- An upper reference for models that learn the rules, not a competitor: the rules are programmed, and every puzzle was generated so that this solver finds one answer.
+
+**Learned models on v2.1** (2026-12-23, jobs 12263685–88, one seed, `python3 analysis/summarize_iq_v2_runs.py --data iraven_iq_v2_1`; test split, matched %, scored once; chance 12.5):
+
+| model | 300 per layout | 1,000 | 3,000 (exact) | 3,000 on v2 |
+|---|---|---|---|---|
+| slot-facet Transformer, exact symmetries | 14.4 | 38.3 | 71.8 (31.9) | 78.0 |
+| the same, 4 times the weights | – | – | **75.7** (33.3) | 74.8 |
+| the same from images (recognizer of the same size of training set) | 14.4 | 38.3 | 71.8; 4 times the weights 75.7 | 77.9 |
+| labels instead of symmetries | 14.5 | 20.2 | 48.6 (10.1) | 50.9 |
+| slot-facet Transformer, variant `pure` | – | – | 42.9 (8.3) | 41.1 |
+| component silos | 14.8 | 31.8 | 58.7 (17.3) | 63.4 |
+| attribute silos | **38.6** | **56.9** | 74.8 (**36.3**) | about 71 |
+| panel mean | 13.6 | 21.0 | 59.9 (10.5) | 61.8 |
+| GNN / MLP | 13.1 / 13.1 | 13.4 / 13.6 | 18.3 / 14.8 | 24.6 / 18.6 |
+| images: ResNet / panel Transformer / CNN / ViT | 13.2 / 13.2 / – / – | 20.6 / 13.9 / – / 13.1 | 35.5 / 17.9 / 15.8 / 12.5 | 34.4 / 29.0 / 15.9 / about 13 |
+
+Against the predictions: symmetric model 75 to 90 and above 40 exact, **missed** (71.8 and 31.9); at least 15 points above the labelled one, met (23.2); recognizer at least 99.9 at 1,000,
+met (99.98); best symbolic model above 45 on multi-actor puzzles, met (47.2 with 4 times the weights); ResNet and panel Transformer below 50 on global symmetry, **missed** by the
+ResNet (84.0), met by the other (27.1). Transposing the test puzzles changes nothing for the symmetric models.
+
+**Symmetries of v2.1, without training** (2026-12-23, `analysis/iq_v2_symmetries.py`, 200 unseen puzzles per rule type; `iq_v2_line_symmetry.py`, 1,000 puzzles). Share of puzzles that the
+dataset's solver still solves with the transformed answer: transposition 100, any permutation of the shape types 100, reversed sizes 93.8, quarter turn 92.2, half turn 89.6; all others 18 to 79.
+Moving a rule from its line direction to another one (rows, columns, diagonals, the two kinds of antidiagonals): 99.0 / 100 / 99.8 / 100 for single direction, moving objects, coupled, sets.
+The Transformers tie only rows with columns. Training examples per rule type (3,430): rows and columns 1,726 together, diagonals 856, antidiagonals 850. With all directions tied, each would learn from 3,430.
+
+**Where the learned models fail** (unseen, matched %, 3,000 puzzles per layout):
+
+| | all | single | rows and columns | joint | whole matrix | moving | coupled | sets |
+|---|---|---|---|---|---|---|---|---|
+| mixed attributes, 4 times the weights | 75.1 | 81.2 | 80.0 | 74.8 | 91.5 | 47.3 | 83.6 | 67.2 |
+| separate attributes | 73.7 | 82.1 | 87.1 | 91.2 | 84.8 | 32.0 | 63.4 | 75.2 |
+| at least one of the two right | **87.1** | 90.9 | 94.1 | 97.2 | 92.6 | 57.1 | 90.6 | 87.1 |
+
+Separate attributes by direction: rows 69.5, columns 72.0, diagonals 60.1, antidiagonals 50.9. Both wrong by layout: 3 to 7% with single objects, 21 to 27% in the grids. The training loss reaches 0.00 at 75%, so
+the models are short of data and not of capacity.

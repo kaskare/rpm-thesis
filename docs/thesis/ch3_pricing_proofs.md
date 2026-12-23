@@ -55,7 +55,7 @@ Background facts restrict the symmetry because a renaming is a symmetry only if 
 - **Columns, `col(P, c)`.** If every column has its own constant, no two columns can be exchanged, as Progression requires, since it has a direction. In rows of ten, a panel can instead be assigned one of three *roles*: first, middle or last. The eight middle columns then have identical facts and can be permuted, which suits the operands of a sum.
 - **Adjacency, `next(P, Q)`.** Panel `Q` follows panel `P`. This relation gives a row a direction without absolute column indices.
 - **Offsets, `off(U, V, k)`.** The values satisfy $V = U + k$. Offsets relate otherwise unnamed values by their differences, and the only renamings that preserve all differences are shifts by a constant.
-- **Sums, `plus(U, W, V)`.** The values satisfy $U + W = V$. A uniform shift violates this relation, since $(u + s) + (w + s) \neq (u + w) + s$, but shifting one operand and the sum by the same amount preserves it.
+- **Sums, `plus(U, W, V)`.** The values satisfy $U + W = V$. A uniform shift violates this relation, since $(u + s) + (w + s) \neq (u + w) + s$, but shifting one operand and the sum by the same amount preserves it. Such a shift is not a renaming, however, because it would move a value in one argument and leave the same value unchanged in another. The `plus` facts therefore supply knowledge, and not a symmetry in the sense of Theorem 3.1 (Section 3.6.4).
 
 The following table summarises the effect of these facts and the differences measured on random weights. A difference on the order of $10^{-16}$ means that the symmetry is exact.
 
@@ -76,7 +76,9 @@ To measure the contribution of a symmetry, we compare a model that has it with o
 - **Labels violate the first condition.** The rules remain unchanged, and a fact is added that identifies each constant, for example the vector $[1, 0]$ for the left component and $[0, 1]$ for the right one. The model can now distinguish the components, so the symmetry is no longer exact, but all weights are still shared and every training example updates all of them. Labels add very few parameters (320 to 266,528 for components, 512 to 288,328 for attributes).
 - **Separate weights violate the second condition.** Every rule is duplicated, once per constant, with the constant named in it, so that the left and the right component have their own parameters. This removes both the exact symmetry and the weight sharing. Duplication multiplies the number of parameters by 2 for components and by 3.2 for attributes, so we also train narrower versions with the original number of parameters.
 
-Comparing the three versions separates two effects that usually occur together: the benefit of *weight sharing* and the benefit of *exact equivariance*. Sections 6.3 and 6.4 show that they serve different purposes.
+Comparing the three versions separates two effects that usually occur together: the benefit of *weight sharing* and the benefit of *exact equivariance*. Sections 6.3 and 6.4 show that they serve different purposes. Figure 3.1 contrasts the three versions.
+
+![**Figure 3.1.** A symmetry and two ways to remove it, for the left and the right component of a panel. Left: both components are processed with the same weights $W$, and nothing distinguishes them. Middle: a label identifies each component, but the weights remain shared. Right: each component has weights of its own.](../figures/remove_symmetry.png)
 
 A symmetry can also be lost inadvertently. In Section 6.5, a model has one gate per context panel, and every gate names its panel. This suffices to break the symmetry between rows 1 and 2, and the trained model exploits it as a shortcut.
 
@@ -90,7 +92,9 @@ Whether a built-in symmetry helps or harms depends on how the transformation $g$
   2. *The transformed puzzle is invalid.* If columns 1 and 2 of a Progression row are exchanged, the result follows no rule. Since such rows never occur, the symmetry does not force an error, but it may increase the required training data (Section 6.7).
 - **Conflicting symmetry (incorrect equivariance).** The transformed puzzle is generated, but its answer is not the transformed answer. An equivariant model must then err on some of the puzzles, regardless of the amount of training data (Section 3.6.3).
 
-The same transformation can belong to different cases for different rules. Shifting all values is a data symmetry for Constant, Progression and Distribute Three, and conflicts with Arithmetic.
+The same transformation can belong to different cases for different rules. Shifting all values is a data symmetry for Constant, Progression and Distribute Three, and conflicts with Arithmetic. Figure 3.2 illustrates the three cases.
+
+![**Figure 3.2.** Three relations between a symmetry and the data, with the answer marked. Exchanging rows 1 and 2 yields another generated puzzle with the same answer. Exchanging columns 1 and 2 of a Progression yields rows that are never generated. If 10 is added to all values of a sum, the question 14, 15 is generated with the answer 29, but a shift-equivariant model has to answer 19.](../figures/three_cases.png)
 
 We verified this classification empirically by applying each transformation to the generated puzzles and measuring how often a row still follows a rule of the same type. The table lists these percentages in the order **Constant / Progression / Arithmetic / Distribute**.
 
@@ -116,7 +120,9 @@ Three transformations of a row are relevant:
 
 A rule *preserves* a transformation if it maps valid rows to valid rows. The *orbit* of a pair $(a, b)$ is the set of all pairs to which the symmetry group of the model maps it. The predictions of an equivariant model on one pair determine its predictions on the entire orbit.
 
-Consider the pairs $(1, 3)$, $(2, 4)$ and $(3, 5)$, which belong to one orbit under shifts. A shift-equivariant model that completes $(1, 3)$ with the midpoint 2 also completes $(2, 4)$ with 3 and $(3, 5)$ with 4. All three answers are correct, although a single example was sufficient. If the rule is a sum, the correct answers are 4, 6 and 8. A model that has learned to answer 4 on the first pair adds one to the larger operand and therefore answers 5 and 6 on the others. It is correct on one pair of the orbit and wrong on the rest. The remainder of this section turns this observation into numbers.
+Consider the pairs $(1, 3)$, $(2, 4)$ and $(3, 5)$, which belong to one orbit under shifts. A shift-equivariant model that completes $(1, 3)$ with the midpoint 2 also completes $(2, 4)$ with 3 and $(3, 5)$ with 4. All three answers are correct, although a single example was sufficient. If the rule is a sum, the correct answers are 4, 6 and 8. A model that has learned to answer 4 on the first pair adds one to the larger operand and therefore answers 5 and 6 on the others. It is correct on one pair of the orbit and wrong on the rest. Figure 3.3 shows the same effect on the complete tables of the two rules. The remainder of this section turns this observation into numbers.
+
+![**Figure 3.3.** What a shift-equivariant model learns from one training row. Every cell is a question $(a, b)$ in the table of a rule, and the cells on a diagonal have the same step $b - a$ and form one orbit. For the midpoint, the row 10, 24, 17 determines the correct answer for all 37 rows of its orbit. For the sum, the row 10, 24, 34 determines the answers in the same way, but 17 of the 18 are incorrect.](../figures/orbits.png)
 
 ### 3.6.1 Which rules survive a shift
 
@@ -159,7 +165,9 @@ We evaluate the formula for the midpoint. The puzzles of Chapter 7 mix four rule
 | Shift and doubling | 26 | 90.5% / 94.3% | 99.3% / 99.8% | 55 |
 | Shift and full scaling | 1 | 100.0% / 100.0% | 100.0% / 100.0% | 1 |
 
-The formula agrees with the counting learner. Shift equivariance alone reduces the number of rows required for 90% coverage from 2,878 to 107, a factor of 27. Chapter 7 compares trained networks with these values.
+The formula agrees with the counting learner. Shift equivariance alone reduces the number of rows required for 90% coverage from 2,878 to 107, a factor of 27. Chapter 7 compares trained networks with these values. Figure 3.4 shows the counts on the table of the rule.
+
+![**Figure 3.4.** What 100 training puzzles determine under four built-in symmetries. The same 57 training rows of the midpoint (black) determine a larger part of its table (blue) the stronger the symmetry is. The percentages are the accuracies of the counting learner on the unseen rows.](../figures/coverage.png)
 
 ### 3.6.3 What a conflicting symmetry costs
 
@@ -181,7 +189,7 @@ Proposition 4 concerns predictors that depend on the question row alone. A model
 
 Shifting all values by $s$ leaves both differences unchanged and shifts $b_3$ by $s$, so the predictor is equivariant. In a sum puzzle $c_1 - b_1 = a_1$, so the prediction equals $b_3 + a_3$, which is always correct. (We confirmed this on 507 of 507 sum puzzles.) $\blacksquare$
 
-The construction works because a complete row of a sum reveals the position of the origin: $c_1 - b_1$ equals $a_1$. A model that computes offsets between the question row and a complete row can exploit this. The models of Chapter 7 do not compute such offsets. They score a candidate value only by its offsets from the two values in the question row and use the complete rows only to infer the rule. For these models the ceiling of 7.9% applies, as a joint consequence of the symmetry and the architecture (Appendix G.1).
+The construction works because a complete row of a sum reveals the position of the origin: $c_1 - b_1$ equals $a_1$. A model that computes offsets between the question row and a complete row can exploit this. The models of Chapter 7 do not compute such offsets. They score a candidate value only by its offsets from the two values in the question row and use the complete rows only to infer the rule. For these models the ceiling of 7.9% applies, as a joint consequence of the symmetry and the architecture. It is not strict, because the models also observe how often a candidate value occurs in the complete rows, but this information raises it only slightly (Appendix G.1).
 
 ### 3.6.4 Stronger assumptions about numbers
 
@@ -189,7 +197,7 @@ Shift equivariance is one assumption about numbers. Stronger ones can be analyse
 
 - **Doubling.** If every row is measured in units of the largest power of two that divides its step, steps with the same odd part, such as 6, 12 and 24, become equivalent, and the 50 orbits of the midpoint are reduced to 26. A model that has observed the step 6 can answer the step 24, but not the step 10.
 - **Full scaling.** If every row is measured in units of the step itself, all steps become equivalent, and a linear rule is determined by a single unknown number, which is $\tfrac{1}{2}$ for the midpoint and 2 for Progression. This has a side effect: the question row no longer indicates the size of the step, so it cannot distinguish a midpoint row from a Progression row, and the rule must be inferred from the two complete rows. Section 7.7 shows that this can fail.
-- **Addition facts.** The `plus` facts provide the symmetry of addition, under which one operand and the result are shifted together. This reduces the sum to a single unknown number as well.
+- **Addition facts.** The `plus` facts are not a symmetry of this kind. A sum is preserved if one operand and the result are shifted together, but this shift is not a permutation of the values, so Theorem 3.1 does not cover it. The facts supply the operation itself: a rule that reaches a candidate only through `plus` treats all pairs of operands alike, which reduces the sum to a single unknown number as well.
 - **Real numbers.** At the extreme, a model that treats values as real numbers and assumes a linear rule can compute the rule from the two complete rows of a single puzzle, without any training.
 
 All these models share one property. If the parameters of different orbits are independent, the training data do not constrain the predictions on orbits that were not observed, and accuracy on those rows should be at chance level. Section 7.5 verifies this row by row.

@@ -1,8 +1,29 @@
 \chapter{Background and related work}\label{ch:2}
 
-This chapter introduces the benchmarks (Section~\ref{sec:2.1}), the two classes of networks used in this thesis (Sections~\ref{sec:2.2} and \ref{sec:2.3}), and the theory of symmetry in learning (Section~\ref{sec:2.4}). It then reviews related solvers (Section~\ref{sec:2.5}) and positions our work among them (Section~\ref{sec:2.6}).
+This chapter reviews tests of abstract reasoning and introduces the benchmarks (Section~\ref{sec:2.1}), the two classes of networks used in this thesis (Sections~\ref{sec:2.2} and \ref{sec:2.3}), and the theory of symmetry in learning (Section~\ref{sec:2.4}). It then reviews related solvers (Section~\ref{sec:2.5}) and positions our work among them (Section~\ref{sec:2.6}).
 
 \section{The puzzles}\label{sec:2.1}
+
+\textbf{Intelligence tests and abstract visual reasoning.} Intelligence tests measure broad cognitive abilities instead of the skill in one particular task~\cite{chollet2019measure}, and a single IQ test for people combines several types of problems~\cite{malkinski2023review}. Computer models have been built for such problems since the 1960s; \citet{hernandezorallo2016computer} compare about thirty of them. Problems in which an abstract rule has to be found in images are studied under the name \emph{abstract visual reasoning}. Raven's matrices are one of several such tests:
+
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}YYY@{}}
+\toprule
+Test & Task & Answer \\
+\midrule
+Raven's matrices~\cite{raven1938progressive} & Complete a matrix of panels according to the rules of its rows & Chosen among candidates \\
+Odd one out~\cite{malkinski2023review} & Find the panel that breaks a pattern shared by all others & Chosen among the panels \\
+Visual analogies~\cite{hill2019learning} & Recognise a relation in one set of panels and apply it to another & Chosen among candidates \\
+Bongard problems~\cite{nie2020bongard} & Find the rule that separates six images from six others & The rule, or the side of a new image \\
+Synthetic visual reasoning test~\cite{fleuret2011comparing} & Learn a category that is defined by the spatial arrangement of shapes & The category of a new image \\
+ARC~\cite{chollet2019measure} & Infer a transformation from about three pairs of input and output grids & The complete output grid \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The tests differ in where their difficulty lies. Generated versions of Raven's matrices contain thousands of puzzles that follow a few recurring rules. In ARC, every task is unique, so a solver has to find a new rule from a few demonstrations. For several years, machines remained far below people on this test. When its successor ARC-AGI-2 appeared in 2025, every task had been solved by at least two human testers, whereas the best model in the report reached 3.0\%~\cite{chollet2025arcagi2}. Large pre-trained models have since closed most of this gap. In December 2026, the best model on the official leaderboard reaches 95.8\%~\cite{arcprize2026leaderboard}. Such a score does not show how much prior knowledge and training data were needed to attain it. This relation is what the thesis studies, on a much smaller scale.
+
+This thesis concentrates on Raven's matrices, as its assignment specifies. They also suit our question better than the other tests. The rules of the generated versions are few and known exactly, so every symmetry can be verified on the data, and its value can be counted before training (Section~\ref{sec:3.6}). The price is a narrow family of puzzles, whose influence on our results is examined in Section~\ref{sec:8.4}.
 
 \textbf{The original test.} A Raven's Progressive Matrix consists of eight panels arranged in three rows and three columns, with the bottom-right position left empty. The depicted figures follow latent rules along the rows, and the missing panel is selected from eight candidates~\cite{raven1938progressive,carpenter1990what}. We refer to the eight given panels as the \emph{context}, to rows 1 and 2 as the \emph{complete rows}, and to row 3 as the \emph{question row}.
 
@@ -30,7 +51,13 @@ Distribute Three & Every row contains the same three values, in a different orde
 \end{tabularx}
 \end{center}
 
-The orientation of the objects is sampled at random and serves as a distractor.
+The orientation of the objects is sampled at random and serves as a distractor. Figure~\ref{fig:layouts_rules} shows the layouts and the rules.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/layouts_rules}
+\caption[{The seven layouts and the four rules}]{The seven layouts and the four rules. Top: one panel from every layout of I-RAVEN. Bottom: one example per rule, showing only the attribute that the rule governs.}\label{fig:layouts_rules}
+\end{figure}
 
 \textbf{I-RAVEN.} RAVEN generates each of its seven incorrect candidates by modifying a single attribute of the correct answer. The answer can therefore be recovered by a majority vote over the candidates, without the context. \citet{hu2021stratified} identified this flaw and introduced I-RAVEN (``Impartial RAVEN''), which modifies attributes in a balanced way, so that the candidates alone are uninformative. We confirmed both properties with a classifier restricted to the candidates, which scores 90–100\% on RAVEN and at chance level (12.5\%) on I-RAVEN. We use the standard version of I-RAVEN, with 10,000 puzzles for each of the seven layouts. Figure~\ref{fig:iraven_puzzle} shows an example.
 
@@ -54,7 +81,7 @@ One property of the generator will matter in Section~\ref{sec:6.5}. For rows of 
 
 \section{Graph neural networks}\label{sec:2.2}
 
-A graph neural network (GNN) maintains a state vector for every node of a graph. In each layer, every node aggregates messages from its neighbours with a permutation-invariant operation, such as a sum or a mean, and updates its state with a learned function~\cite{zhou2020graph}. Since the message and update functions are shared by all nodes, a single model can process graphs of varying size, and it is \emph{permutation equivariant}: permuting the nodes permutes the outputs in the same way. \citet{battaglia2018relational} describe this as a relational inductive bias, in which entities and their relations matter and the order of their enumeration does not.
+A graph neural network (GNN) maintains a state vector for every node of a graph. In each layer, every node aggregates messages from its neighbours with a permutation-invariant operation, such as a sum or a mean, and updates its state with a learned function~\cite{zhou2020graph}. Since the message and update functions are shared by all nodes, a single model can process graphs of varying size, and it is \emph{permutation equivariant}: permuting the nodes permutes the outputs in the same way~\cite{wu2021comprehensive}. In the taxonomy of that survey, which separates recurrent, convolutional, autoencoding and spatial-temporal GNNs, the networks in this thesis are convolutional: they stack a fixed number of layers, each with its own weights. \citet{battaglia2018relational} describe this as a relational inductive bias, in which entities and their relations matter and the order of their enumeration does not.
 
 The remaining inductive bias is determined by the graph itself: what constitutes a node (an object, or a single attribute of an object), which nodes are connected, and which features the nodes carry. The last choice is central to this thesis. With absolute identifiers, such as one-hot encodings of the row or the attribute, the network can treat rows or attributes differently even though all nodes share their weights. With relative features only, such as membership in the same row, it cannot. Two of our baselines differ in exactly this respect (Section~\ref{sec:4.6}).
 
@@ -98,13 +125,33 @@ Many successful architectures are characterised by their built-in symmetries~\ci
 
 \section{Earlier solvers}\label{sec:2.5}
 
-\textbf{End-to-end classifiers.} The first neural solvers map all sixteen panels to one of the eight candidates. WReN~\cite{barrett2018measuring} applies a relation network to pairs of panels. \citet{zhuo2020solving}, the reference named in the assignment of this thesis, stack the panels as input channels of a ResNet. With ImageNet pre-training, this model reaches 86.3\% on the original RAVEN, probably aided by the bias in the candidates, and loses 17–19 points on unseen layouts; their unsupervised variant reaches 28.5\%. Later architectures incorporate more domain knowledge. CoPINet contrasts the candidates~\cite{zhang2019learning}, SRAN processes rows and panels hierarchically~\cite{hu2021stratified}, and SCL shares modules across objects, attributes and relations~\cite{wu2020scattering}. The reported accuracies on I-RAVEN reach 95–98\%~\cite{malkinski2025deep}. When \citet{malkinski2025airaven} retrained thirteen such architectures under a common protocol, however, most scored considerably lower: 90.9\% for DRNet (reported 97.6\%), 88.8\% for PredRNet (reported 96.5\%), 83.4\% for SCL (reported 95.0\%) and 59.0\% for STSN (reported 95.7\%).
+\textbf{End-to-end classifiers.} The first neural solvers map all sixteen panels to one of the eight candidates. WReN~\cite{barrett2018measuring} applies a relation network to pairs of panels. \citet{zhuo2020solving} stack the panels as input channels of a ResNet. With ImageNet pre-training, this model reaches 86.3\% on the original RAVEN, probably aided by the bias in the candidates, and loses 17–19 points on unseen layouts; their unsupervised variant reaches 28.5\%. Later architectures incorporate more domain knowledge. CoPINet contrasts the candidates~\cite{zhang2019learning}, SRAN processes rows and panels hierarchically~\cite{hu2021stratified}, and SCL shares modules across objects, attributes and relations~\cite{wu2020scattering}. The reported accuracies on I-RAVEN reach 95–98\%~\cite{malkinski2025deep}. When \citet{malkinski2025airaven} retrained thirteen such architectures under a common protocol, however, most scored considerably lower: 90.9\% for DRNet (reported 97.6\%), 88.8\% for PredRNet (reported 96.5\%), 83.4\% for SCL (reported 95.0\%) and 59.0\% for STSN (reported 95.7\%).
 
 \textbf{Object-centric solvers.} A second group first extracts objects and then reasons about their relations, as the assignment of this thesis prescribes. Rel-Base attends to object patches~\cite{spratley2020closer}, MXGNet connects objects across panels in a multiplex graph~\cite{wang2020abstract}, and Slot-Transformer combines slot attention with a Transformer~\cite{mondal2023learning}. The facet model belongs to this group but differs in two respects: its nodes are individual attributes instead of whole objects, and it generates the missing panel without access to the candidates.
 
 \textbf{Neuro-symbolic solvers.} PrAE~\cite{zhang2021abstract} infers attribute distributions with a neural network, selects among hand-written rules, executes them, and chooses the nearest candidate. Like our models it generates its answer, but it is trained on the choice among candidates and with auxiliary rule labels. ALANS~\cite{zhang2022learning} replaces the fixed rules by learned operators. A related line of work encodes attributes in a vector-symbolic architecture (VSA), in which rules become algebraic operations on high-dimensional vectors. NVSA~\cite{hersche2023neuro} uses programmed rules and reaches 88.1\% on I-RAVEN from images. Learn-VRF~\cite{hersche2024probabilistic} learns combinations of such operations and also reports a strong baseline, one MLP per attribute, with 87.1\%, which we rebuild in Section~\ref{sec:5.1}. ARLC~\cite{camposampiero2024towards} trains only on the $2 \times 2$ grid and reaches 92.4–92.6\% across all seven layouts from ground-truth attributes. Since VSA operations include addition natively, these methods are comparable to our models with addition facts, not to those that have to learn addition from data.
 
-\textbf{Language models and arithmetic.} Given the attributes as text, large language models solve most rules but struggle with Arithmetic on large values. \citet{hersche2024towards} report 93.2\% for GPT-4 on the single-object layout of I-RAVEN and 76.6–82.2\% on ten-column I-RAVEN-X. On Arithmetic with values up to 50, its accuracy falls to 30.4\%, compared with 81.6\% for the learned version of ARLC. \citet{camposampiero2025iravenx} report 84.0\% and 82.8\% for DeepSeek R1 with values up to 100 and 1,000. The difficulty is not specific to language models. Networks without a built-in arithmetic operation fail to extrapolate addition beyond their training range~\cite{trask2018neural}. Small Transformers learn modular addition only after extended training with strong weight decay, a phenomenon known as grokking~\cite{power2022grokking,nanda2023progress}. And learners that are equivariant to permutations of the symbols have to observe a constant fraction of the addition table before they generalise~\cite{mohamadi2024why}, a regime that reappears in Chapter~\ref{ch:7}.
+\textbf{Language models on Raven's matrices.} Two studies by researchers of IBM Research and ETH Zurich test language models on I-RAVEN and I-RAVEN-X~\cite{hersche2024towards,camposampiero2025iravenx}. The puzzles are given as text that lists the attributes, so that perception plays no role and only the reasoning is measured. The table shows the share of solved puzzles and, in parentheses, the accuracy on attributes that follow Arithmetic, both in percent:
+
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}YYYY@{}}
+\toprule
+Model & I-RAVEN, single object & I-RAVEN-X, values up to 100 & I-RAVEN-X, values up to 1,000 \\
+\midrule
+Llama-3 70B & 85.0 (45.0) & 73.0 (2.6) & 74.2 (0.4) \\
+GPT-4 & 93.2 (73.6) & 79.6 (25.1) & 76.6 (8.4) \\
+OpenAI o3-mini (high) & 92.6 (86.1) & 82.4 (63.5) & 80.6 (60.1) \\
+DeepSeek R1 & 80.6 (74.8) & 84.0 (67.7) & 82.8 (65.8) \\
+ARLC, learned (not a language model) & 98.4 (99.9) & 95.0 (78.8) & 90.6 (61.6) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The authors identify Arithmetic as the main weakness of the language models. GPT-4 falls from 73.6\% to 8.4\% on this rule when rows and values become larger. The reasoning models o3-mini and R1 lose much less, but they are sensitive to uncertain inputs. When irrelevant attributes are added and the values are given as distributions, the accuracy of o3-mini drops from 81.0\% to 17.0\%, close to the 12.5\% reached by guessing~\cite{camposampiero2025iravenx}.
+
+From images, the results are considerably worse. In a bachelor's thesis at our faculty, \citet{tehlar2025solving} compares specialised solvers with GPT-4o. On variants of I-RAVEN created for that thesis, with additional values and up to four components, NVSA solves 86–88\% and SRAN 61–62\% of the puzzles. GPT-4o was tested on small sets of 10 to 50 generated puzzles. It solves about 15\%, where guessing yields 12.5\%, and versions fine-tuned on 50 to 90 puzzles reach between 10\% and 28\%. The puzzles and models differ from those in the table, so the numbers cannot be compared directly. They nevertheless suggest that reading the image is an obstacle of its own, and our system therefore uses a separate recognizer (Section~\ref{sec:4.3}). All language models in this section were released between 2023 and early 2025, and newer ones may perform better.
+
+\textbf{Learning arithmetic.} The difficulty with Arithmetic is not specific to language models. Networks without a built-in arithmetic operation fail to extrapolate addition beyond their training range~\cite{trask2018neural}. Small Transformers learn modular addition only after extended training with strong weight decay, a phenomenon known as grokking~\cite{power2022grokking,nanda2023progress}. And learners that are equivariant to permutations of the symbols have to observe a constant fraction of the addition table before they generalise~\cite{mohamadi2024why}, a regime that reappears in Chapter~\ref{ch:7}.
 
 \section{What is different here}\label{sec:2.6}
 

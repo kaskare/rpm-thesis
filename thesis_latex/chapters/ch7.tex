@@ -60,7 +60,7 @@ The counts of Section~\ref{sec:3.6} yield three predictions.
 
 \section{One symmetry, opposite effects}\label{sec:7.4}
 
-The following table contains the central result of this chapter. The model selection criterion, the highest exact accuracy on the selection puzzles, was fixed before the runs.
+The following table contains the central result of this chapter, which Figure~\ref{fig:twins_sum_midpoint} shows for all training set sizes. The model selection criterion, the highest exact accuracy on the selection puzzles, was fixed before the runs.
 
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}YYY@{}}
@@ -102,7 +102,7 @@ We draw four conclusions.
 \begin{enumerate}
 \item \textbf{Without the symmetry, sum and midpoint are equally hard.} With separate weights per value, they differ by at most 1.4 points at 100 and 600 puzzles and are close to the memorising table, and the facet model shows no clear preference either. For these networks, addition is therefore not intrinsically harder than the midpoint, in agreement with the theory of learners that are equivariant to permutations of the symbols~\cite{mohamadi2024why}.
 \item \textbf{With the symmetry, the rules separate.} The shared model solves more midpoints after 600 puzzles (91.0\%) than the per-value model after 6,000 (75.2\%), with 3\% of its parameters. Mirror improves along with the midpoint, to 78.3\% at 600 puzzles, so the advantage is due to the symmetry and not to interpolation between the operands.
-\item \textbf{The sum remains below its ceiling.} This is guaranteed, because the ceiling is a theorem about this model (Proposition 4). The runs confirm that the implementation has the claimed symmetry and that training approaches the bound: 1.8–7.1\% in six runs with 100 or 600 puzzles, and 7.1\% with 6,000. The cost of the incorrect symmetry is large. With 6,000 puzzles, separate weights are 62.7 points more accurate.
+\item \textbf{The sum remains below its ceiling.} This is expected. Proposition 4 proves the ceiling for predictors that use the question row alone, and the additional information that this model receives from the complete rows raises it only slightly (Appendix~\ref{sec:G.1}). The runs confirm that the implementation has the claimed symmetry and that training approaches the bound: 1.8–7.1\% in six runs with 100 or 600 puzzles, and 7.1\% with 6,000. The cost of the incorrect symmetry is large. With 6,000 puzzles, separate weights are 62.7 points more accurate. On the sum, the shared model is thus limited by approximation error, whereas the per-value model is limited by estimation error, which decreases with more data.
 \item \textbf{The difficulty is caused by a large table without a matching symmetry.} Lookup has no symmetry, and yet the per-value model reaches 97.5\% from 600 puzzles, because the table has only 51 entries. Even the shared model reaches 77.7\%: in such a small table most steps occur only once, so there are few conflicts, and the ceiling is 82\%. Small domains make Arithmetic easier in the same way. A shift-equivariant model without addition facts still solves 70.7\% of Arithmetic on I-RAVEN-X with values from 0 to 10, and 65.7\% on I-RAVEN, but only 7–11\% with values up to 50.
 \end{enumerate}
 
@@ -121,29 +121,35 @@ Shared model on midpoint, seeds 1 / 2 / 3 & Step observed in training & New step
 \end{tabularx}
 \end{center}
 
-Zero out of 101, on all three seeds. Every offset has an independent weight vector, and training never updated those that a new step would require.
+Zero out of 101, on all three seeds. Every offset has an independent weight vector, and training never updated those that a new step would require. Figure~\ref{fig:rows_answered} shows the individual rows.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/rows_answered}
+\caption[{Which midpoint rows the trained models answer after 100 puzzles}]{Which midpoint rows the trained models answer after 100 puzzles. Every point is an unseen question $(a, b)$ and counts as correct if at least two of three seeds answer it. Left: the shared model answers rows whose step was observed in training (light diagonals) and none with a new step (crosses). Right: the per-value model answers hardly any pair that did not occur in training.}\label{fig:rows_answered}
+\end{figure}
 
 A single example is usually sufficient to learn an orbit. The next table groups the unseen rows by the number of training rows in their orbit, pooled over the three seeds:
 
-\begin{center}\small
-\begin{tabularx}{\linewidth}{@{}Ylll@{}}
+\begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}YYYYYYY@{}}
 \toprule
-Training rows in the same orbit & 0 & 1 & 3–4 \\
+Training rows in the same orbit & 0 & 1 & 2 & 3–4 & 5–8 & 9 or more \\
 \midrule
-Shared model, 100 puzzles & \textbf{0 of 303 (0\%)} & 422 of 573 (74\%) & 172 of 186 (92\%) \\
-Shared model, 600 puzzles & \textbf{0 of 3 (0\%)} & 71 of 72 (99\%) & 89 of 90 (99\%) \\
-Per-value model, 100 puzzles & \textbf{11 of 1,440 (1\%)} & 65 of 75 (87\%) & – \\
+Shared model, 100 puzzles & \textbf{0 of 303 (0\%)} & 422 of 573 (74\%) & 286 of 417 (69\%) & 172 of 186 (92\%) & 34 of 36 (94\%) & – \\
+Shared model, 600 puzzles & \textbf{0 of 3 (0\%)} & 71 of 72 (99\%) & 2 of 3 (67\%) & 89 of 90 (99\%) & 696 of 768 (91\%) & 521 of 579 (90\%) \\
+Per-value model, 100 puzzles & \textbf{11 of 1,440 (1\%)} & 65 of 75 (87\%) & – & – & – & – \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-After a single observation, the shared model answers 74–99\% of the remaining rows of the orbit. For the per-value model, an ``orbit'' is a single pair $(a, b)$, so an example is informative only about that pair.
+After a single observation, the shared model answers 74–99\% of the remaining rows of the orbit. Further observations do not raise this share steadily: at 100 puzzles, it is 69\% with two training rows and 92\% with three or four. At 600 puzzles, it is lower in the two largest groups only because they contain the rows with a step of $+2$ or $-2$, which are discussed below. For the per-value model, an ``orbit'' is a single pair $(a, b)$, so an example is informative only about that pair.
 
 The shared model nevertheless remains below the counting learner (60.3\% against 80.0\% at 100 puzzles, 91.0\% against 99.8\% at 600). One reason is that the counting learner is given the rule, whereas the network has to infer it. This is difficult for 33 of the 505 rows, whose step is $+2$ or $-2$. Steps of this size also occur in Progression, so the question row alone is ambiguous. With 6,000 puzzles, the model answers all 33 rows as if they were Progressions, and 469 of the other 472 correctly. Section~\ref{sec:7.7} returns to this problem.
 
 \section{Giving the model addition}\label{sec:7.6}
 
-If the sum fails only because the model has the wrong symmetry, supplying the right one should help. The symmetry of addition, under which one operand and the result are shifted together, is provided by addition facts (Section~\ref{sec:3.6.4}). We therefore add the facts \texttt{plus(U, W, V)} for all $U + W = V$ and let learned rules propagate information along them.
+If the sum fails only because the model has the wrong symmetry, supplying what is missing should help. The sum is preserved when one operand and the result are shifted together. This is not a permutation of the values, so it cannot be built in by leaving constants unnamed; the operation has to be supplied as background knowledge (Section~\ref{sec:3.6.4}). We therefore add the facts \texttt{plus(U, W, V)} for all $U + W = V$ and let learned rules propagate information along them.
 
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
@@ -228,7 +234,7 @@ Values are real numbers and the rule is linear & None across puzzles & – & \te
 \end{tabularx}
 \end{center}
 
-For the \textbf{sum}, the order differs, because not every assumption is valid:
+For the \textbf{sum}, the order differs, because not every assumption is valid (Figure~\ref{fig:ladder_of_priors} compares both rules):
 
 \begin{center}\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{@{}YYlY@{}}
@@ -288,7 +294,13 @@ With: exact on all four rules (\emph{predicted}) & 100\% & \textbf{100\%} (\emph
 \end{tabularx}
 \end{center}
 
-All predictions were confirmed except one: without addition facts, Arithmetic with values up to 1,000 reached 0.6\%, below the predicted 1–5\%. With the facts for the larger range, the model generalises to values twenty times larger with almost no loss, whereas a model with thermometer codes cannot be applied to them at all, because it has no parameters for values above 50. The cost is memory, with about 53 GB and four hours for the evaluation of one model on values up to 1,000.
+All predictions were confirmed except one: without addition facts, Arithmetic with values up to 1,000 reached 0.6\%, below the predicted 1–5\%. With the facts for the larger range, the model generalises to values twenty times larger with almost no loss, whereas a model with thermometer codes cannot be applied to them at all, because it has no parameters for values above 50. Figure~\ref{fig:value_tiles} summarises the comparison by rule. The cost is memory, with about 53 GB and four hours for the evaluation of one model on values up to 1,000.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/value_tiles}
+\caption[{Exact accuracy (\%) by rule for three representations of the values, on rows of ten}]{Exact accuracy (\%) by rule for three representations of the values, on rows of ten. All models were trained on values from 0 to 50 (means over three seeds). Unnamed values solve the three rules that are preserved by shifts, on any range, and fail on Arithmetic, until addition facts are supplied.}\label{fig:value_tiles}
+\end{figure}
 
 \section{What this chapter shows}\label{sec:7.10}
 
@@ -302,4 +314,4 @@ All predictions were confirmed except one: without addition facts, Arithmetic wi
 \item \emph{``The midpoint is an artificial rule.''} It is an instrument for a controlled comparison. Section~\ref{sec:7.9} finds the same pattern for the original rules of I-RAVEN-X.
 \end{itemize}
 
-\textbf{Limits.} On the held-out test puzzles, the means of the seeded runs changed by at most 3.2 points, and the order of the models and the ceilings were preserved (Appendix~\ref{sec:D.6}). The counts were derived for rows of three. For rows of ten, the table of sums has about $50^9$ entries, and explaining the difficulty of Arithmetic by the same mechanism is an extrapolation. It cannot be the complete explanation either. When Attribute GNN B is trained on Arithmetic alone, it learns the ten-column rule to 98.0\% from 1,000 puzzles, without addition facts and without any symmetry of the values (Section~\ref{sec:5.7}).
+\textbf{Limits.} On the held-out test puzzles, the means of the seeded runs changed by at most 3.2 points, and the order of the models and the ceilings were preserved (Appendix~\ref{sec:D.6}). The counts were derived for rows of three. For rows of ten, the table of sums has on the order of $10^{10}$ entries, and explaining the difficulty of Arithmetic by the same mechanism is an extrapolation. It cannot be the complete explanation either. When Attribute GNN B is trained on Arithmetic alone, it learns the ten-column rule to 98.0\% from 1,000 puzzles, without addition facts and without any symmetry of the values (Section~\ref{sec:5.7}).

@@ -1,1 +1,1 @@
-Raven's Progressive Matrices, inductive bias, symmetry, equivariance, lifted relational neural networks, graph neural networks, neuro-symbolic learning, sample efficiency
+Raven's Progressive Matrices, abstract visual reasoning, symmetry, equivariance, inductive bias, orbit counting, sample efficiency, background knowledge, lifted relational neural networks, PyNeuraLogic

@@ -2,7 +2,7 @@
 
 \ProvidesClass{ctuThesis2}
 % inherit from book class
-\LoadClass{book}
+\LoadClass[11pt]{book}  % options given to this class do not reach book, so the font size is set here
 
 % usepackage stuff
 \input{template/packages.tex}
@@ -50,7 +50,7 @@
 
 \newcommand{\logoCVUT}{\includegraphics{img/symbol_cvut_konturova_verze_cb.pdf}}
 
-\newcommand{\podtitul}{}
+\def\podtitul{}  % \def and not \newcommand: the \ifx tests against \empty need a macro that is not \long
 \newcommand{\subtitle}[1]{%
   \renewcommand{\podtitul}{#1}%
 }
